@@ -1,6 +1,8 @@
 package com.mousa.recleagueapp.controller;
 
 import com.mousa.recleagueapp.dto.ScorecardParseResponse;
+import com.mousa.recleagueapp.model.AuditEventType;
+import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.service.ScorecardOcrService;
 import com.mousa.recleagueapp.service.ScorecardUnavailableException;
 import com.mousa.recleagueapp.service.ScorecardUnreadableException;
@@ -27,9 +29,11 @@ public class ScorecardController {
             List.of("image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
 
     private final ScorecardOcrService scorecardOcrService;
+    private final AuditService audit;
 
-    public ScorecardController(ScorecardOcrService scorecardOcrService) {
+    public ScorecardController(ScorecardOcrService scorecardOcrService, AuditService audit) {
         this.scorecardOcrService = scorecardOcrService;
+        this.audit = audit;
     }
 
     /** Error body shaped so the frontend can show `message` directly. */
@@ -57,7 +61,10 @@ public class ScorecardController {
         }
 
         try {
-            return ResponseEntity.ok(scorecardOcrService.parse(image.getBytes(), contentType));
+            ScorecardParseResponse parsed = scorecardOcrService.parse(image.getBytes(), contentType);
+            audit.recordStandalone(AuditEventType.SCORECARD_SCANNED, null, null, AuditService.currentActor(),
+                    "rows=" + parsed.rows().size());
+            return ResponseEntity.ok(parsed);
 
         } catch (IOException e) {
             return error(HttpStatus.BAD_REQUEST, "Could not read that upload.");

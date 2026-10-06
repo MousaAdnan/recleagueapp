@@ -3,6 +3,8 @@ package com.mousa.recleagueapp.controller;
 import com.mousa.recleagueapp.dto.FairTeamRequest;
 import com.mousa.recleagueapp.dto.FairTeamResult;
 import com.mousa.recleagueapp.exception.ApiException;
+import com.mousa.recleagueapp.model.AuditEventType;
+import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.service.FairTeamService;
 import com.mousa.recleagueapp.service.MatchSignupService;
 import org.springframework.http.ResponseEntity;
@@ -15,10 +17,13 @@ public class FairTeamController {
 
     private final FairTeamService fairTeamService;
     private final MatchSignupService signupService;
+    private final AuditService audit;
 
-    public FairTeamController(FairTeamService fairTeamService, MatchSignupService signupService) {
+    public FairTeamController(FairTeamService fairTeamService, MatchSignupService signupService,
+                              AuditService audit) {
         this.fairTeamService = fairTeamService;
         this.signupService = signupService;
+        this.audit = audit;
     }
 
     @PostMapping("/fair-teams/generate")
@@ -36,6 +41,9 @@ public class FairTeamController {
         if (confirmed.size() < 2) {
             throw ApiException.badRequest("At least 2 confirmed players are needed to make teams");
         }
-        return fairTeamService.generateFairTeamsFromPlayerIds(confirmed);
+        FairTeamResult result = fairTeamService.generateFairTeamsFromPlayerIds(confirmed);
+        audit.recordStandalone(AuditEventType.TEAMS_GENERATED, matchId, null, AuditService.currentActor(),
+                "players=" + confirmed.size());
+        return result;
     }
 }

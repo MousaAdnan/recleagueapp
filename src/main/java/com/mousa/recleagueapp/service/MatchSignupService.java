@@ -3,6 +3,8 @@ package com.mousa.recleagueapp.service;
 import com.mousa.recleagueapp.dto.SignupView;
 import com.mousa.recleagueapp.dto.WithdrawalResult;
 import com.mousa.recleagueapp.exception.ApiException;
+import com.mousa.recleagueapp.model.AuditEvent;
+import com.mousa.recleagueapp.model.AuditEventType;
 import com.mousa.recleagueapp.model.Match;
 import com.mousa.recleagueapp.model.MatchSignup;
 import com.mousa.recleagueapp.model.Player;
@@ -36,15 +38,18 @@ public class MatchSignupService {
     private final MatchSignupRepository signupRepo;
     private final MatchRepository matchRepo;
     private final PlayerRepository playerRepo;
+    private final AuditService audit;
     private final Clock clock;
 
     public MatchSignupService(MatchSignupRepository signupRepo,
                               MatchRepository matchRepo,
                               PlayerRepository playerRepo,
+                              AuditService audit,
                               Clock clock) {
         this.signupRepo = signupRepo;
         this.matchRepo = matchRepo;
         this.playerRepo = playerRepo;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -95,6 +100,8 @@ public class MatchSignupService {
         String cancelToken = SignupTokens.newToken();
         signup.setCancelTokenHash(SignupTokens.hash(cancelToken));
         signupRepo.saveAndFlush(signup);
+        audit.record(hasSpot ? AuditEventType.SIGNUP_CONFIRMED : AuditEventType.SIGNUP_WAITLISTED,
+                matchId, playerId, AuditService.currentActor(), null);
 
         Integer position = hasSpot
                 ? null
@@ -124,6 +131,8 @@ public class MatchSignupService {
         SignupView removed = SignupView.of(signup, null);
         signupRepo.delete(signup);
         signupRepo.flush();
+        audit.record(AuditEventType.SIGNUP_WITHDRAWN, matchId, playerId,
+                organizer ? AuditService.currentActor() : AuditEvent.PLAYER, signup.getStatus().name());
 
         List<MatchSignup> promoted = signup.getStatus() == SignupStatus.CONFIRMED
                 ? fillOpenSpots(match)
@@ -144,8 +153,11 @@ public class MatchSignupService {
             throw ApiException.badRequest(
                     confirmed + " players are already confirmed; remove some before lowering the limit to " + capacity);
         }
+        int previous = match.getCapacity();
         match.setCapacity(capacity);
         matchRepo.save(match);
+        audit.record(AuditEventType.CAPACITY_CHANGED, matchId, null, AuditService.currentActor(),
+                previous + " -> " + capacity);
         return fillOpenSpots(match).stream().map(s -> SignupView.of(s, null)).toList();
     }
 
@@ -160,6 +172,7 @@ public class MatchSignupService {
         for (MatchSignup s : promoted) {
             s.setStatus(SignupStatus.CONFIRMED);
             s.setPromotedAt(now);
+            audit.record(AuditEventType.SIGNUP_PROMOTED, match.getId(), s.getPlayer().getId(), AuditEvent.SYSTEM, null);
         }
         return signupRepo.saveAll(promoted);
     }

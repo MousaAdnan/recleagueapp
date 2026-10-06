@@ -1,10 +1,12 @@
 package com.mousa.recleagueapp.controller;
 
 import com.mousa.recleagueapp.dto.MatchUpdateRequest;
+import com.mousa.recleagueapp.model.AuditEventType;
 import com.mousa.recleagueapp.model.Match;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
 import com.mousa.recleagueapp.repository.MatchRepository;
 import com.mousa.recleagueapp.repository.MatchSignupRepository;
+import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.service.MatchSignupService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +21,14 @@ public class MatchController {
     private final MatchPlayerStatsRepository statsRepository;
     private final MatchSignupRepository signupRepository;
     private final MatchSignupService signupService;
+    private final AuditService audit;
 
     public MatchController(MatchRepository matchRepository,
                            MatchPlayerStatsRepository statsRepository,
                            MatchSignupRepository signupRepository,
-                           MatchSignupService signupService) {
+                           MatchSignupService signupService,
+                           AuditService audit) {
+        this.audit = audit;
         this.matchRepository = matchRepository;
         this.statsRepository = statsRepository;
         this.signupRepository = signupRepository;
@@ -36,10 +41,13 @@ public class MatchController {
     }
 
     @PostMapping("/matches")
+    @Transactional
     public Match createMatch(@Valid @RequestBody Match match) {
         match.setId(null); // prevent client-supplied ID overwriting existing records
         if (match.getCapacity() == null) match.setCapacity(Match.DEFAULT_CAPACITY);
-        return matchRepository.save(match);
+        Match saved = matchRepository.save(match);
+        audit.record(AuditEventType.MATCH_CREATED, saved.getId(), null, AuditService.currentActor(), null);
+        return saved;
     }
 
     @PatchMapping("/matches/{id}")

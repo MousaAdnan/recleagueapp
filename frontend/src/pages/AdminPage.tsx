@@ -5,6 +5,7 @@ import { fetchPlayers, createMatch, createStats, updateMatch } from '../api';
 import CustomSelect from '../components/CustomSelect';
 import PlayerCombobox from '../components/PlayerCombobox';
 import OrganizerAccountPanel from '../components/OrganizerAccountPanel';
+import UsagePanel from '../components/UsagePanel';
 
 type MatchType = 'past' | 'upcoming' | null;
 type Step = 'match' | 'stats' | 'result';
@@ -224,6 +225,7 @@ export default function AdminPage() {
           />
         </div>
 
+        <UsagePanel />
         <OrganizerAccountPanel />
       </main>
     );

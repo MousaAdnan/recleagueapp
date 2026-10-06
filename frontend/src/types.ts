@@ -96,3 +96,26 @@ export interface ParsedScorecard {
   warnings: string[];
   rows: ParsedScorecardRow[];
 }
+
+// ── Organizer usage metrics ────────────────────────────────────────────────
+
+export interface UsageMetrics {
+  from: string;
+  to: string;
+  trackingSince: string | null;
+  players: { total: number; active: number };
+  matches: { inRange: number; withSignups: number; withStats: number };
+  signups: { total: number; confirmed: number; waitlisted: number; averagePerMatch: number };
+  activity: {
+    signups: number;
+    selfServiceSignups: number;
+    organizerSignups: number;
+    waitlistJoins: number;
+    autoPromotions: number;
+    withdrawals: number;
+    selfServiceWithdrawals: number;
+    teamsGenerated: number;
+    scorecardsScanned: number;
+    statsSaves: number;
+  };
+}
