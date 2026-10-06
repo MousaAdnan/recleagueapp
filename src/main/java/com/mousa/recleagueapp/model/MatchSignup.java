@@ -21,8 +21,16 @@ public class MatchSignup {
     @JoinColumn(name = "player_id", nullable = false)
     private Player player;
 
-    @Column(name = "signed_up_at")
+    @Column(name = "signed_up_at", nullable = false)
     private LocalDateTime signedUpAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private SignupStatus status = SignupStatus.CONFIRMED;
+
+    /** When this player moved off the waitlist; null if they were confirmed straight away. */
+    @Column(name = "promoted_at")
+    private LocalDateTime promotedAt;
 
     public MatchSignup() {}
 
@@ -37,4 +45,10 @@ public class MatchSignup {
 
     public LocalDateTime getSignedUpAt() { return signedUpAt; }
     public void setSignedUpAt(LocalDateTime signedUpAt) { this.signedUpAt = signedUpAt; }
+
+    public SignupStatus getStatus() { return status; }
+    public void setStatus(SignupStatus status) { this.status = status; }
+
+    public LocalDateTime getPromotedAt() { return promotedAt; }
+    public void setPromotedAt(LocalDateTime promotedAt) { this.promotedAt = promotedAt; }
 }

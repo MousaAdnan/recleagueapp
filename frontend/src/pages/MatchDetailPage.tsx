@@ -4,10 +4,8 @@ import CricketBatBg from '../components/CricketBatBg';
 import PlayerCombobox from '../components/PlayerCombobox';
 import ScorecardScanner from '../components/ScorecardScanner';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
-import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateFairTeams, deleteMatch, fetchScorecardAvailable } from '../api';
+import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
 import { formatTime, formatOvers, isUpcoming } from '../utils';
-
-const MAX_PLAYERS = 16;
 
 function getWinner(match: Match): string | null {
   if (!match.result) return null;
@@ -101,31 +99,101 @@ function TeamStatsTable({ label, rows }: { label: string; rows: MatchPlayerStats
 // ── Signup Panel ──────────────────────────────────────────────────────────────
 
 interface SignupPanelProps {
-  matchId: number;
+  match: Match;
   signups: MatchSignup[];
   players: Player[];
   onSignupsChange: (signups: MatchSignup[]) => void;
   onPlayersChange: (players: Player[]) => void;
+  onMatchChange: (match: Match) => void;
 }
 
-function SignupPanel({ matchId, signups, players, onSignupsChange, onPlayersChange }: SignupPanelProps) {
+function SignupRow({
+  signup,
+  label,
+  labelColor,
+  removing,
+  onRemove,
+}: {
+  signup: MatchSignup;
+  label: string;
+  labelColor: string;
+  removing: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <li
+      className="flex items-center justify-between px-5 py-3"
+      style={{ borderBottom: '1px solid #F0E8D8' }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+      onMouseLeave={(e) => (e.currentTarget.style.background = '')}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="font-scoreboard text-[13px] tabular-nums w-7 text-right"
+          style={{ color: labelColor }}
+        >
+          {label}
+        </span>
+        <span className="font-semibold text-sm" style={{ color: '#1a1208' }}>
+          {signup.player.name}
+        </span>
+        {signup.promotedAt && (
+          <span
+            className="text-[10px] font-bold tracking-wide px-1.5 py-0.5"
+            style={{ color: '#1B5E3B', background: 'rgba(27,94,59,0.08)', border: '1px solid rgba(27,94,59,0.25)' }}
+            title="Moved up automatically when a spot opened"
+          >
+            ↑ FROM WAITLIST
+          </span>
+        )}
+      </div>
+      <button
+        onClick={onRemove}
+        disabled={removing}
+        className="text-[11px] font-bold transition-colors px-2 py-1"
+        style={{ color: '#C8B090' }}
+        onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
+        onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
+        aria-label={`Remove ${signup.player.name}`}
+      >
+        {removing ? '…' : '✕'}
+      </button>
+    </li>
+  );
+}
+
+function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange, onMatchChange }: SignupPanelProps) {
   const [selectedPlayerId, setSelectedPlayerId] = useState(0);
   const [adding, setAdding]     = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
   const [error, setError]       = useState<string | null>(null);
+  const [notice, setNotice]     = useState<string | null>(null);
+  const [savingCap, setSavingCap] = useState(false);
 
-  const signedUpIds    = new Set(signups.map((s) => s.player.id));
+  const confirmed = signups.filter((s) => s.status === 'CONFIRMED');
+  const waitlist  = signups.filter((s) => s.status === 'WAITLISTED');
+  const capacity  = match.capacity;
+  const isFull    = confirmed.length >= capacity;
+
+  const signedUpIds      = new Set(signups.map((s) => s.player.id));
   const availablePlayers = players.filter((p) => !signedUpIds.has(p.id));
-  const isFull         = signups.length >= MAX_PLAYERS;
+
+  async function refresh() {
+    onSignupsChange(await fetchSignups(match.id));
+  }
 
   async function handleAdd() {
-    if (!selectedPlayerId || adding || isFull) return;
+    if (!selectedPlayerId || adding) return;
     setAdding(true);
     setError(null);
+    setNotice(null);
     try {
-      const signup = await addSignup(matchId, selectedPlayerId);
-      onSignupsChange([...signups, signup]);
+      const signup = await addSignup(match.id, selectedPlayerId);
+      if (signup.status === 'WAITLISTED') {
+        setNotice(`${signup.player.name} is #${signup.waitlistPosition} on the waitlist.`);
+      }
       setSelectedPlayerId(0);
+      await refresh();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to sign up');
     } finally {
@@ -136,13 +204,38 @@ function SignupPanel({ matchId, signups, players, onSignupsChange, onPlayersChan
   async function handleRemove(playerId: number) {
     setRemoving(playerId);
     setError(null);
+    setNotice(null);
     try {
-      await removeSignup(matchId, playerId);
-      onSignupsChange(signups.filter((s) => s.player.id !== playerId));
-    } catch {
-      setError('Failed to remove player');
+      const { promoted } = await removeSignup(match.id, playerId);
+      if (promoted.length > 0) {
+        setNotice(`${promoted.map((s) => s.player.name).join(', ')} moved up from the waitlist.`);
+      }
+      await refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to remove player');
     } finally {
       setRemoving(null);
+    }
+  }
+
+  async function changeCapacity(next: number) {
+    if (savingCap || next < 2 || next > 50) return;
+    setSavingCap(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const before = new Set(confirmed.map((s) => s.player.id));
+      onMatchChange(await updateMatch(match.id, { capacity: next }));
+      const fresh = await fetchSignups(match.id);
+      onSignupsChange(fresh);
+      const moved = fresh.filter((s) => s.status === 'CONFIRMED' && !before.has(s.player.id));
+      if (moved.length > 0) {
+        setNotice(`${moved.map((s) => s.player.name).join(', ')} moved up from the waitlist.`);
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to change spots');
+    } finally {
+      setSavingCap(false);
     }
   }
 
@@ -153,9 +246,12 @@ function SignupPanel({ matchId, signups, players, onSignupsChange, onPlayersChan
         badge={
           <span
             className="font-scoreboard text-[13px] tabular-nums"
-            style={{ color: signups.length >= MAX_PLAYERS ? '#FF4E00' : '#4A7A5E' }}
+            style={{ color: isFull ? '#FF4E00' : '#4A7A5E' }}
           >
-            {signups.length} / {MAX_PLAYERS}
+            {confirmed.length} / {capacity}
+            {waitlist.length > 0 && (
+              <span style={{ color: '#A08060' }}> · +{waitlist.length} waiting</span>
+            )}
           </span>
         }
       />
@@ -166,80 +262,105 @@ function SignupPanel({ matchId, signups, players, onSignupsChange, onPlayersChan
         </p>
       ) : (
         <ul>
-          {signups.map((signup, i) => (
-            <li
+          {confirmed.map((signup, i) => (
+            <SignupRow
               key={signup.id}
-              className="flex items-center justify-between px-5 py-3"
-              style={{ borderBottom: '1px solid #F0E8D8' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '')}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="font-scoreboard text-[13px] tabular-nums w-6 text-right"
-                  style={{ color: '#C9A84C' }}
-                >
-                  {i + 1}
-                </span>
-                <span className="font-semibold text-sm" style={{ color: '#1a1208' }}>
-                  {signup.player.name}
-                </span>
-              </div>
-              <button
-                onClick={() => handleRemove(signup.player.id)}
-                disabled={removing === signup.player.id}
-                className="text-[11px] font-bold transition-colors px-2 py-1"
-                style={{ color: '#C8B090' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
-                aria-label={`Remove ${signup.player.name}`}
-              >
-                {removing === signup.player.id ? '…' : '✕'}
-              </button>
-            </li>
+              signup={signup}
+              label={String(i + 1)}
+              labelColor="#C9A84C"
+              removing={removing === signup.player.id}
+              onRemove={() => handleRemove(signup.player.id)}
+            />
           ))}
         </ul>
       )}
 
-      {!isFull && (
-        <div
-          className="flex items-center gap-3 px-5 py-3"
-          style={{
-            borderTop: signups.length > 0 ? '1px solid #F0E8D8' : 'none',
-            background: '#FAFAF7',
-          }}
-        >
-          <PlayerCombobox
-            players={availablePlayers}
-            value={selectedPlayerId}
-            onChange={setSelectedPlayerId}
-            onNewPlayer={(p) => {
-              onPlayersChange([...players, p]);
-              setSelectedPlayerId(p.id);
-            }}
-          />
-          <button
-            onClick={handleAdd}
-            disabled={!selectedPlayerId || adding}
-            className="btn-primary text-[12px] py-[7px]"
-            style={{ opacity: !selectedPlayerId || adding ? 0.5 : 1 }}
+      {waitlist.length > 0 && (
+        <>
+          <div
+            className="px-5 py-2 flex items-center justify-between"
+            style={{ background: 'rgba(255,78,0,0.04)', borderBottom: '1px solid #F0E8D8' }}
           >
-            {adding ? 'Adding…' : '+ Sign Up'}
+            <span className="font-scoreboard text-[12px] tracking-[0.2em]" style={{ color: '#FF4E00' }}>
+              Waitlist
+            </span>
+            <span className="text-[11px]" style={{ color: '#A08060' }}>
+              Moves up automatically when a spot opens
+            </span>
+          </div>
+          <ul>
+            {waitlist.map((signup) => (
+              <SignupRow
+                key={signup.id}
+                signup={signup}
+                label={`W${signup.waitlistPosition}`}
+                labelColor="#FF4E00"
+                removing={removing === signup.player.id}
+                onRemove={() => handleRemove(signup.player.id)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      <div
+        className="flex flex-wrap items-center gap-3 px-5 py-3"
+        style={{
+          borderTop: signups.length > 0 ? '1px solid #F0E8D8' : 'none',
+          background: '#FAFAF7',
+        }}
+      >
+        <PlayerCombobox
+          players={availablePlayers}
+          value={selectedPlayerId}
+          onChange={setSelectedPlayerId}
+          onNewPlayer={(p) => {
+            onPlayersChange([...players, p]);
+            setSelectedPlayerId(p.id);
+          }}
+        />
+        <button
+          onClick={handleAdd}
+          disabled={!selectedPlayerId || adding}
+          className="btn-primary text-[12px] py-[7px]"
+          style={{ opacity: !selectedPlayerId || adding ? 0.5 : 1 }}
+        >
+          {adding ? 'Adding…' : isFull ? '+ Join Waitlist' : '+ Sign Up'}
+        </button>
+
+        <div className="flex items-center gap-1.5 ml-auto" title="Confirmed spots for this match">
+          <span className="font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: '#A08060' }}>
+            Spots
+          </span>
+          <button
+            onClick={() => changeCapacity(capacity - 1)}
+            disabled={savingCap || capacity <= Math.max(2, confirmed.length)}
+            className="w-6 h-6 text-sm font-bold"
+            style={{ border: '1px solid #E8DFD0', color: '#1a1208', opacity: capacity <= Math.max(2, confirmed.length) ? 0.35 : 1 }}
+            aria-label="Remove a spot"
+          >
+            −
+          </button>
+          <span className="font-scoreboard text-[14px] tabular-nums w-6 text-center" style={{ color: '#1a1208' }}>
+            {capacity}
+          </span>
+          <button
+            onClick={() => changeCapacity(capacity + 1)}
+            disabled={savingCap || capacity >= 50}
+            className="w-6 h-6 text-sm font-bold"
+            style={{ border: '1px solid #E8DFD0', color: '#1a1208' }}
+            aria-label="Add a spot"
+          >
+            +
           </button>
         </div>
-      )}
+      </div>
 
-      {isFull && (
-        <p
-          className="px-5 py-3 text-[12px] font-semibold"
-          style={{ color: '#FF4E00', background: 'rgba(255,78,0,0.04)', borderTop: '1px solid #F0E8D8' }}
-        >
-          Match is full — {MAX_PLAYERS} players signed up.
-        </p>
+      {notice && (
+        <p className="px-5 pb-3 text-[12px] font-semibold" style={{ color: '#1B5E3B', background: '#FAFAF7' }}>{notice}</p>
       )}
-
       {error && (
-        <p className="px-5 pb-3 text-[12px]" style={{ color: '#EF4444' }}>{error}</p>
+        <p className="px-5 pb-3 text-[12px]" style={{ color: '#EF4444', background: '#FAFAF7' }}>{error}</p>
       )}
     </section>
   );
@@ -248,7 +369,9 @@ function SignupPanel({ matchId, signups, players, onSignupsChange, onPlayersChan
 // ── Fair Teams Panel ──────────────────────────────────────────────────────────
 
 interface FairTeamsPanelProps {
-  signups: MatchSignup[];
+  matchId: number;
+  confirmedCount: number;
+  waitlistCount: number;
 }
 
 function balanceLabel(a: number, b: number): { text: string; color: string } {
@@ -260,26 +383,20 @@ function balanceLabel(a: number, b: number): { text: string; color: string } {
   return              { text: 'Uneven',          color: '#FF4E00' };
 }
 
-function FairTeamsPanel({ signups }: FairTeamsPanelProps) {
+/** Remounted (via `key`) whenever the confirmed list changes, so stale teams never show. */
+function FairTeamsPanel({ matchId, confirmedCount, waitlistCount }: FairTeamsPanelProps) {
   const [result,     setResult]     = useState<FairTeamResult | null>(null);
   const [generating, setGenerating] = useState(false);
   const [error,      setError]      = useState<string | null>(null);
 
-  const canGenerate = signups.length >= 2;
-
-  // Clear result when the signup list changes so stale teams aren't shown
-  useEffect(() => {
-    setResult(null);
-    setError(null);
-  }, [signups.length]);
+  const canGenerate = confirmedCount >= 2;
 
   async function handleGenerate() {
     if (!canGenerate || generating) return;
     setGenerating(true);
     setError(null);
     try {
-      const playerIds = signups.map((s) => s.player.id);
-      const res = await generateFairTeams(playerIds);
+      const res = await generateMatchTeams(matchId);
       setResult(res);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to generate teams');
@@ -314,6 +431,11 @@ function FairTeamsPanel({ signups }: FairTeamsPanelProps) {
         {!canGenerate && (
           <p className="text-sm mb-3" style={{ color: '#A08060' }}>
             Sign up at least 2 players to generate fair teams.
+          </p>
+        )}
+        {canGenerate && waitlistCount > 0 && (
+          <p className="text-[12px] mb-3" style={{ color: '#A08060' }}>
+            Uses the {confirmedCount} confirmed players. The {waitlistCount} on the waitlist are left out.
           </p>
         )}
         <button
@@ -495,6 +617,8 @@ export default function MatchDetailPage() {
   }
 
   const hasTeams      = match.teamA && match.teamB && match.teamA !== 'TBA';
+  const confirmedSignups = signups.filter((s) => s.status === 'CONFIRMED');
+  const waitlistCount    = signups.length - confirmedSignups.length;
   const matchUpcoming = isUpcoming(match);
   const winner        = getWinner(match);
 
@@ -551,7 +675,8 @@ export default function MatchDetailPage() {
                   </span>
                   {signups.length > 0 && (
                     <span className="mt-2 font-scoreboard text-[13px] tracking-wide" style={{ color: '#4A7A5E' }}>
-                      {signups.length} / {MAX_PLAYERS} signed up
+                      {confirmedSignups.length} / {match.capacity} signed up
+                      {waitlistCount > 0 && ` · ${waitlistCount} on waitlist`}
                     </span>
                   )}
                 </>
@@ -660,13 +785,19 @@ export default function MatchDetailPage() {
         {matchUpcoming && (
           <div className="space-y-5">
             <SignupPanel
-              matchId={matchId}
+              match={match}
               signups={signups}
               players={players}
               onSignupsChange={setSignups}
               onPlayersChange={setPlayers}
+              onMatchChange={setMatch}
             />
-            <FairTeamsPanel signups={signups} />
+            <FairTeamsPanel
+              key={confirmedSignups.map((s) => s.player.id).join(',')}
+              matchId={matchId}
+              confirmedCount={confirmedSignups.length}
+              waitlistCount={waitlistCount}
+            />
           </div>
         )}
 
