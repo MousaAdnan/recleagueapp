@@ -1,10 +1,15 @@
 package com.mousa.recleagueapp.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+
 import java.util.List;
 
 /** Saves a whole reviewed scorecard in one go. */
 public class BulkStatsRequest {
     private Long matchId;
+    @Valid
+    @Size(max = 60, message = "A scorecard can't have more than 60 rows")
     private List<MatchPlayerStatsRequest> rows;
     /** Replace any stats already recorded for this match instead of adding to them. */
     private boolean replaceExisting;

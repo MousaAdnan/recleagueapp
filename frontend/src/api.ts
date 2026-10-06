@@ -1,20 +1,18 @@
 import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
 
-import { authHeader, forgetSignupToken, getSignupToken, loadSession, saveSession, saveSignupToken } from './auth/session';
+import { forgetSignupToken, getSignupToken, saveSignupToken } from './auth/session';
+import { getAccessToken } from './lib/supabase';
 
 const BASE = '';
 
-/**
- * fetch with the organizer's token attached when logged in. A 401 on an authenticated
- * request means the token expired or was revoked, so the session is dropped.
- */
+/** fetch with the organiser's Supabase access token attached when logged in. */
 async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = { ...authHeader(), ...(init.headers as Record<string, string> | undefined) };
-  const res = await fetch(`${BASE}${path}`, { ...init, headers });
-  if (res.status === 401 && headers.Authorization && loadSession()) {
-    saveSession(null);
-  }
-  return res;
+  const token = await getAccessToken();
+  const headers: Record<string, string> = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  return fetch(`${BASE}${path}`, { ...init, headers });
 }
 
 /** The API sends `{ "message": "..." }` on errors; fall back to `fallback` if it didn't. */
@@ -206,43 +204,6 @@ export async function createStatsBulk(data: {
   });
   if (!res.ok) throw await errorFrom(res, 'Failed to save the scorecard');
   return res.json();
-}
-
-// ── Organizer auth ─────────────────────────────────────────────────────────
-
-export interface LoginResponse {
-  token: string;
-  expiresAt: string;
-  username: string;
-  role: 'ORGANIZER';
-}
-
-export async function login(username: string, password: string): Promise<LoginResponse> {
-  const res = await apiFetch('/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  if (!res.ok) throw await errorFrom(res, 'Login failed');
-  return res.json();
-}
-
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  const res = await apiFetch('/auth/password', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
-  if (!res.ok) throw await errorFrom(res, 'Could not change password');
-}
-
-export async function createOrganizer(username: string, password: string): Promise<void> {
-  const res = await apiFetch('/auth/organizers', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  if (!res.ok) throw await errorFrom(res, 'Could not add organiser');
 }
 
 // ── Organizer metrics ──────────────────────────────────────────────────────

@@ -8,12 +8,12 @@ function safeNext(next: string | null): string {
 }
 
 export default function LoginPage() {
-  const { isOrganizer, login } = useAuth();
+  const { isOrganizer, login, configured } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNext(params.get('next'));
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(username, password);
+      await login(email.trim(), password);
       navigate(next, { replace: true });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
@@ -47,15 +47,22 @@ export default function LoginPage() {
         Players don't need an account — sign up for matches straight from the match page.
       </p>
 
+      {!configured && (
+        <div className="px-4 py-3 text-sm mb-6" style={{ border: '1px solid #E8DFD0', background: 'white', color: '#7A6A50' }}>
+          Organiser login isn't set up on this site yet.
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="field-label" htmlFor="username">Username</label>
+          <label className="field-label" htmlFor="email">Email</label>
           <input
-            id="username"
+            id="email"
+            type="email"
             className="field-input"
             autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </div>
@@ -76,7 +83,7 @@ export default function LoginPage() {
             {error}
           </div>
         )}
-        <button type="submit" disabled={busy} className="btn-primary w-full">
+        <button type="submit" disabled={busy || !configured} className="btn-primary w-full">
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>

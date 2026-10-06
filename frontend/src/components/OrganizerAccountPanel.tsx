@@ -1,73 +1,47 @@
 import { useState } from 'react';
-import { changePassword, createOrganizer } from '../api';
+import { supabase } from '../lib/supabase';
 
-function Feedback({ ok, error }: { ok: string | null; error: string | null }) {
-  if (error) return <p className="text-[12px] mt-2" style={{ color: '#EF4444' }}>{error}</p>;
-  if (ok) return <p className="text-[12px] mt-2 font-semibold" style={{ color: '#1B5E3B' }}>{ok}</p>;
-  return null;
-}
-
-/** Change your own password, or add another organiser. */
+/** Change your own password. New organisers are added in the Supabase dashboard. */
 export default function OrganizerAccountPanel() {
-  const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
-  const [pwOk, setPwOk] = useState<string | null>(null);
-  const [pwErr, setPwErr] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState('');
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [newUser, setNewUser] = useState('');
-  const [newPass, setNewPass] = useState('');
-  const [addOk, setAddOk] = useState<string | null>(null);
-  const [addErr, setAddErr] = useState<string | null>(null);
-
-  async function submitPassword(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setPwOk(null);
-    setPwErr(null);
-    try {
-      await changePassword(current, next);
-      setCurrent('');
-      setNext('');
-      setPwOk('Password changed.');
-    } catch (err: unknown) {
-      setPwErr(err instanceof Error ? err.message : 'Could not change password');
-    }
-  }
-
-  async function submitOrganizer(e: React.FormEvent) {
-    e.preventDefault();
-    setAddOk(null);
-    setAddErr(null);
-    try {
-      await createOrganizer(newUser, newPass);
-      setAddOk(`${newUser} can now log in as an organiser.`);
-      setNewUser('');
-      setNewPass('');
-    } catch (err: unknown) {
-      setAddErr(err instanceof Error ? err.message : 'Could not add organiser');
-    }
+    setOk(null);
+    setError(null);
+    if (next !== confirm) { setError("Passwords don't match."); return; }
+    if (!supabase) { setError('Organiser login is not set up.'); return; }
+    const { error: err } = await supabase.auth.updateUser({ password: next });
+    if (err) { setError(err.message); return; }
+    setNext('');
+    setConfirm('');
+    setOk('Password changed.');
   }
 
   return (
     <section className="mt-12 grid sm:grid-cols-2 gap-6">
-      <form onSubmit={submitPassword} className="p-5 space-y-3" style={{ border: '1px solid #E8DFD0', background: 'white' }}>
+      <form onSubmit={submit} className="p-5 space-y-3" style={{ border: '1px solid #E8DFD0', background: 'white' }}>
         <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>Change password</p>
-        <input type="password" className="field-input" placeholder="Current password" autoComplete="current-password"
-          value={current} onChange={(e) => setCurrent(e.target.value)} required />
-        <input type="password" className="field-input" placeholder="New password (10+ characters)" autoComplete="new-password"
-          minLength={10} value={next} onChange={(e) => setNext(e.target.value)} required />
+        <input type="password" className="field-input" placeholder="New password" autoComplete="new-password"
+          minLength={12} value={next} onChange={(e) => setNext(e.target.value)} required />
+        <input type="password" className="field-input" placeholder="Repeat new password" autoComplete="new-password"
+          minLength={12} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         <button type="submit" className="btn-outline">Update</button>
-        <Feedback ok={pwOk} error={pwErr} />
+        {error && <p className="text-[12px]" style={{ color: '#EF4444' }}>{error}</p>}
+        {ok && <p className="text-[12px] font-semibold" style={{ color: '#1B5E3B' }}>{ok}</p>}
       </form>
 
-      <form onSubmit={submitOrganizer} className="p-5 space-y-3" style={{ border: '1px solid #E8DFD0', background: 'white' }}>
-        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>Add an organiser</p>
-        <input className="field-input" placeholder="Username" autoComplete="off"
-          value={newUser} onChange={(e) => setNewUser(e.target.value)} required />
-        <input type="password" className="field-input" placeholder="Password (10+ characters)" autoComplete="new-password"
-          minLength={10} value={newPass} onChange={(e) => setNewPass(e.target.value)} required />
-        <button type="submit" className="btn-outline">Add</button>
-        <Feedback ok={addOk} error={addErr} />
-      </form>
+      <div className="p-5 text-sm space-y-2" style={{ border: '1px solid #E8DFD0', background: 'white', color: '#7A6A50' }}>
+        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>Adding an organiser</p>
+        <p>
+          Invite them under <strong>Authentication → Users</strong> in the Supabase dashboard, then set
+          their <code>app_metadata</code> to <code>{'{"role": "organizer"}'}</code>. Until that's set they can
+          log in to Supabase but can't change anything here.
+        </p>
+      </div>
     </section>
   );
 }
