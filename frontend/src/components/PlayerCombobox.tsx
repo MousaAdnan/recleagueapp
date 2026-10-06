@@ -8,9 +8,11 @@ interface Props {
   value: number;                      // 0 = nothing selected
   onChange: (playerId: number) => void;
   onNewPlayer?: (p: Player) => void;
+  /** Offer "add new player" for names not on the roster. Organisers only. */
+  allowCreate?: boolean;
 }
 
-export default function PlayerCombobox({ players, value, onChange, onNewPlayer }: Props) {
+export default function PlayerCombobox({ players, value, onChange, onNewPlayer, allowCreate = true }: Props) {
   const [query,    setQuery]    = useState('');
   const [open,     setOpen]     = useState(false);
   const [creating, setCreating] = useState(false);
@@ -25,7 +27,7 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer }
     ? players.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()))
     : players;
   const exactMatch = players.some((p) => p.name.toLowerCase() === q.toLowerCase());
-  const showAdd    = q.length >= 2 && !exactMatch;
+  const showAdd    = allowCreate && q.length >= 2 && !exactMatch;
 
   function calcPos() {
     if (!containerRef.current) return;
@@ -87,7 +89,7 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer }
       <input
         type="text"
         value={displayValue}
-        placeholder={open ? 'Search or add…' : 'Select…'}
+        placeholder={open ? (allowCreate ? 'Search or add…' : 'Search…') : 'Select…'}
         onFocus={handleFocus}
         onBlur={handleBlur}
         onChange={handleChange}

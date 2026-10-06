@@ -10,6 +10,7 @@ import com.mousa.recleagueapp.model.SignupStatus;
 import com.mousa.recleagueapp.repository.MatchRepository;
 import com.mousa.recleagueapp.repository.MatchSignupRepository;
 import com.mousa.recleagueapp.repository.PlayerRepository;
+import com.mousa.recleagueapp.security.SignupTokens;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -91,19 +92,34 @@ public class MatchSignupService {
         signup.setPlayer(player);
         signup.setSignedUpAt(LocalDateTime.now(clock));
         signup.setStatus(hasSpot ? SignupStatus.CONFIRMED : SignupStatus.WAITLISTED);
+        String cancelToken = SignupTokens.newToken();
+        signup.setCancelTokenHash(SignupTokens.hash(cancelToken));
         signupRepo.saveAndFlush(signup);
 
         Integer position = hasSpot
                 ? null
                 : (int) signupRepo.countByMatchIdAndStatus(matchId, SignupStatus.WAITLISTED);
-        return SignupView.of(signup, position);
+        return SignupView.of(signup, position).withCancelToken(cancelToken);
     }
 
+    /** Organizer removal: no token needed. */
     @Transactional
     public WithdrawalResult withdraw(Long matchId, Integer playerId) {
+        return withdraw(matchId, playerId, null, true);
+    }
+
+    /**
+     * Removes a signup. Organizers can remove anyone; a player has to present the cancel
+     * token their signup returned.
+     */
+    @Transactional
+    public WithdrawalResult withdraw(Long matchId, Integer playerId, String cancelToken, boolean organizer) {
         Match match = lockMatch(matchId);
         MatchSignup signup = signupRepo.findByMatchIdAndPlayerId(matchId, playerId)
                 .orElseThrow(() -> ApiException.notFound("That player isn't signed up for this match"));
+        if (!organizer && !SignupTokens.matches(cancelToken, signup.getCancelTokenHash())) {
+            throw ApiException.forbidden("Only the player who signed up, or an organiser, can remove this signup");
+        }
 
         SignupView removed = SignupView.of(signup, null);
         signupRepo.delete(signup);
