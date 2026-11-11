@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { Notice } from '../components/ui';
 
 /** Only lets the app navigate to its own pages after login, never to another site. */
 function safeNext(next: string | null): string {
@@ -36,19 +37,19 @@ export default function LoginPage() {
 
   return (
     <main className="page-enter max-w-sm mx-auto px-4 sm:px-6 py-12">
-      <div className="border-b-2 border-[#1a1208] pb-3 mb-8">
-        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: '#C9A84C' }}>
+      <div className="border-b-2 border-[var(--text-dark)] pb-3 mb-8">
+        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: 'var(--gold)' }}>
           Organiser
         </p>
-        <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">Log in</h1>
+        <h1 className="font-display font-bold text-[32px] leading-tight text-[var(--text-dark)]">Log in</h1>
       </div>
 
-      <p className="text-sm mb-6" style={{ color: '#7A6A50' }}>
+      <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
         Players don't need an account — sign up for matches straight from the match page.
       </p>
 
       {!configured && (
-        <div className="px-4 py-3 text-sm mb-6" style={{ border: '1px solid #E8DFD0', background: 'white', color: '#7A6A50' }}>
+        <div className="px-4 py-3 text-sm mb-6" style={{ border: '1px solid var(--border)', background: 'white', color: 'var(--text-muted)' }}>
           Organiser login isn't set up on this site yet.
         </div>
       )}
@@ -79,9 +80,9 @@ export default function LoginPage() {
           />
         </div>
         {error && (
-          <div className="px-4 py-3 text-sm" style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}>
+          <Notice kind="error" className="px-4 py-3">
             {error}
-          </div>
+          </Notice>
         )}
         <button type="submit" disabled={busy || !configured} className="btn-primary w-full">
           {busy ? 'Logging in…' : 'Log in'}

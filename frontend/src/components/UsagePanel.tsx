@@ -4,10 +4,10 @@ import type { UsageMetrics } from '../types';
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="px-4 py-3" style={{ borderRight: '1px solid #F0E8D8', borderBottom: '1px solid #F0E8D8' }}>
-      <p className="font-scoreboard text-[28px] leading-none tabular-nums" style={{ color: '#1a1208' }}>{value}</p>
-      <p className="font-scoreboard text-[11px] tracking-[0.18em] mt-1" style={{ color: '#A08060' }}>{label}</p>
-      {sub && <p className="text-[11px] mt-0.5" style={{ color: '#7A6A50' }}>{sub}</p>}
+    <div className="px-4 py-3" style={{ borderRight: '1px solid var(--cream-3)', borderBottom: '1px solid var(--cream-3)' }}>
+      <p className="font-scoreboard text-[28px] leading-none tabular-nums" style={{ color: 'var(--text-dark)' }}>{value}</p>
+      <p className="font-scoreboard text-[11px] tracking-[0.18em] mt-1" style={{ color: 'var(--text-muted)' }}>{label}</p>
+      {sub && <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</p>}
     </div>
   );
 }
@@ -35,17 +35,17 @@ export default function UsagePanel() {
   const a = data?.activity;
 
   return (
-    <section className="mt-12" style={{ border: '1px solid #E8DFD0', background: 'white' }}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" style={{ borderBottom: '2px solid #1a1208', background: '#FDFAF4' }}>
-        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>League usage</p>
-        <div className="flex items-center gap-2 text-[12px]" style={{ color: '#7A6A50' }}>
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="border px-2 py-1" style={{ borderColor: '#E8DFD0' }} aria-label="From" />
+    <section className="mt-12" style={{ border: '1px solid var(--border)', background: 'white' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" style={{ borderBottom: '2px solid var(--text-dark)', background: 'var(--cream)' }}>
+        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: 'var(--text-dark)' }}>League usage</p>
+        <div className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="border px-2 py-1" style={{ borderColor: 'var(--border)' }} aria-label="From" />
           to
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="border px-2 py-1" style={{ borderColor: '#E8DFD0' }} aria-label="To" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="border px-2 py-1" style={{ borderColor: 'var(--border)' }} aria-label="To" />
         </div>
       </div>
 
-      {error && <p className="px-5 py-4 text-sm" style={{ color: '#EF4444' }}>{error}</p>}
+      {error && <p className="px-5 py-4 text-sm" style={{ color: 'var(--ball-red)' }}>{error}</p>}
 
       {data && a && (
         <>
@@ -55,7 +55,7 @@ export default function UsagePanel() {
             <Stat label="Signups" value={data.signups.total} sub={`${data.signups.averagePerMatch} per match`} />
             <Stat label="Waitlisted" value={data.signups.waitlisted} />
           </div>
-          <p className="px-5 pt-4 pb-1 font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: '#A08060' }}>
+          <p className="px-5 pt-4 pb-1 font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: 'var(--text-muted)' }}>
             Activity{data.trackingSince ? ` (tracked since ${new Date(data.trackingSince).toLocaleDateString('en-AU')})` : ' (nothing tracked yet)'}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4">

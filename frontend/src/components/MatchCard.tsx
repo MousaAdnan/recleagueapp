@@ -77,7 +77,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
         {/* Main clickable hero */}
         <button
           onClick={() => navigate(`/match/${match.id}`)}
-          className="w-full text-left relative group overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-inset"
+          className="w-full text-left relative group overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--orange)] focus-visible:ring-inset"
           style={{ minHeight: 220 }}
         >
           {/* Gold shimmer from left on hover */}
@@ -90,13 +90,13 @@ export default function MatchCard({ match, upcoming = false }: Props) {
           <div
             className="absolute inset-0 transition-all duration-700 group-hover:scale-[1.015]"
             style={{
-              background: 'radial-gradient(ellipse 110% 70% at 50% 115%, rgba(27,94,59,0.75) 0%, transparent 62%), radial-gradient(ellipse 75% 55% at 50% 50%, #163D25 0%, #0C2A17 75%), #0C2A17',
+              background: 'radial-gradient(ellipse 110% 70% at 50% 115%, rgba(27,94,59,0.75) 0%, transparent 62%), radial-gradient(ellipse 75% 55% at 50% 50%, var(--pitch-deep) 0%, var(--pitch-dark) 75%), var(--pitch-dark)',
             }}
           />
           <CricketFieldOverlay />
 
           {/* Vignette */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0C2A17]/60 via-transparent to-[#0C2A17]/40 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--pitch-dark)]/60 via-transparent to-[var(--pitch-dark)]/40 pointer-events-none" />
 
           {/* Content */}
           <div className="relative z-10 px-6 sm:px-10 py-8 sm:py-12">
@@ -104,11 +104,11 @@ export default function MatchCard({ match, upcoming = false }: Props) {
             <div className="flex items-center gap-2 mb-6">
               <span
                 className="w-2 h-2 rounded-full"
-                style={{ background: '#C9A84C', animation: 'pulseGold 2s ease infinite' }}
+                style={{ background: 'var(--gold)', animation: 'pulseGold 2s ease infinite' }}
               />
               <span
                 className="font-scoreboard text-base tracking-[0.35em]"
-                style={{ color: '#C9A84C' }}
+                style={{ color: 'var(--gold)' }}
               >
                 Next Match
               </span>
@@ -120,7 +120,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
                 <div className="flex-1 min-w-0">
                   <p
                     className="font-scoreboard leading-none tracking-wide truncate"
-                    style={{ fontSize: 'clamp(36px, 6vw, 60px)', color: '#7EC8E8' }}
+                    style={{ fontSize: 'clamp(36px, 6vw, 60px)', color: 'var(--gold)' }}
                   >
                     {match.teamA}
                   </p>
@@ -128,7 +128,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
                 <div className="shrink-0 flex flex-col items-center">
                   <span
                     className="font-scoreboard leading-none"
-                    style={{ fontSize: 'clamp(20px, 3.5vw, 32px)', color: '#FF4E00' }}
+                    style={{ fontSize: 'clamp(20px, 3.5vw, 32px)', color: 'var(--orange)' }}
                   >
                     VS
                   </span>
@@ -136,7 +136,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
                 <div className="flex-1 min-w-0 text-right">
                   <p
                     className="font-scoreboard leading-none tracking-wide truncate"
-                    style={{ fontSize: 'clamp(36px, 6vw, 60px)', color: '#F0E6D3' }}
+                    style={{ fontSize: 'clamp(36px, 6vw, 60px)', color: 'var(--cream-2)' }}
                   >
                     {match.teamB}
                   </p>
@@ -189,8 +189,8 @@ export default function MatchCard({ match, upcoming = false }: Props) {
   return (
     <button
       onClick={() => navigate(`/match/${match.id}`)}
-      className="match-row w-full text-left group relative overflow-hidden transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-inset"
-      style={{ borderBottom: '1px solid #E8DFD0' }}
+      className="match-row w-full text-left group relative overflow-hidden transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--orange)] focus-visible:ring-inset"
+      style={{ borderBottom: '1px solid var(--border)' }}
     >
       {/* Gold shimmer from left */}
       <span
@@ -198,28 +198,28 @@ export default function MatchCard({ match, upcoming = false }: Props) {
         style={{ background: 'linear-gradient(to right, rgba(201,168,76,0.18), transparent)' }}
       />
       <div
-        className="relative z-10 flex items-center gap-3 px-5 sm:px-6 py-[14px] group-hover:bg-[#F5EFE0]/60 transition-colors duration-150"
+        className="relative z-10 flex items-center gap-3 px-5 sm:px-6 py-[14px] group-hover:bg-[var(--cream-2)]/60 transition-colors duration-150"
       >
         {/* Date */}
         <span
           className="shrink-0 w-28 font-scoreboard text-[15px] leading-none tabular-nums"
-          style={{ color: '#A08060' }}
+          style={{ color: 'var(--text-muted)' }}
         >
           {formatDate(match.startTime)}
         </span>
 
         {/* Teams */}
-        <span className="flex-1 text-sm font-semibold text-left" style={{ color: '#1a1208' }}>
+        <span className="flex-1 text-sm font-semibold text-left" style={{ color: 'var(--text-dark)' }}>
           {hasTeams ? (
             <>
               {match.teamA}
               {' '}
-              <span style={{ color: '#C9A84C', fontWeight: 400 }}>v</span>
+              <span style={{ color: 'var(--gold)', fontWeight: 400 }}>v</span>
               {' '}
               {match.teamB}
             </>
           ) : (
-            <span style={{ color: '#a08060', fontStyle: 'italic' }}>Teams TBA</span>
+            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Teams TBA</span>
           )}
         </span>
 
@@ -229,7 +229,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
             className="shrink-0 hidden sm:inline-block text-[11px] font-medium px-2.5 py-0.5 tracking-wide"
             style={{
               border: '1px solid rgba(27,94,59,0.3)',
-              color: '#1B5E3B',
+              color: 'var(--pitch-mid)',
               background: 'rgba(27,94,59,0.07)',
             }}
           >
@@ -240,7 +240,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
         {/* Arrow */}
         <span
           className="shrink-0 text-sm transition-all duration-150 group-hover:translate-x-0.5"
-          style={{ color: '#C8B090' }}
+          style={{ color: 'var(--text-ghost)' }}
           aria-hidden="true"
         >
           →
@@ -249,7 +249,7 @@ export default function MatchCard({ match, upcoming = false }: Props) {
 
       {/* Mobile result */}
       {match.result && (
-        <p className="sm:hidden pb-3 pl-5 text-xs" style={{ color: '#1B5E3B' }}>
+        <p className="sm:hidden pb-3 pl-5 text-xs" style={{ color: 'var(--pitch-mid)' }}>
           {match.result}
         </p>
       )}

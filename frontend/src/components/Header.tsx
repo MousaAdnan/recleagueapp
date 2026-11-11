@@ -21,24 +21,24 @@ export default function Header() {
 
   function navClass(active: boolean) {
     return [
-      'relative text-[11px] font-semibold tracking-[0.16em] uppercase transition-colors duration-200',
-      active ? 'text-[#C9A84C]' : 'text-[#5A8C70] hover:text-white',
+      'relative text-[11px] font-semibold tracking-[0.1em] sm:tracking-[0.16em] uppercase transition-colors duration-200 py-3',
+      active ? 'text-[var(--gold)]' : 'text-[var(--pitch-soft)] hover:text-white',
     ].join(' ');
   }
 
   return (
     <header
-      className="sticky top-0 z-50 border-b border-[#C9A84C]/25"
-      style={{ background: '#0C2A17' }}
+      className="sticky top-0 z-50 border-b border-[var(--gold)]/25"
+      style={{ background: 'var(--pitch-dark)' }}
     >
       <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between">
 
         {/* Wordmark */}
         <Link to="/" className="group flex flex-col items-center gap-0 select-none">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <span
               className="font-display font-bold text-[17px] leading-none tracking-wider"
-              style={{ color: '#C9A84C' }}
+              style={{ color: 'var(--gold)' }}
             >
               DADS
             </span>
@@ -53,24 +53,24 @@ export default function Header() {
           </div>
           <span
             className="font-scoreboard text-[9px] tracking-[0.32em] uppercase"
-            style={{ color: '#4A7A5E' }}
+            style={{ color: 'var(--pitch-muted)' }}
           >
             Cricket League
           </span>
         </Link>
 
         {/* Nav */}
-        <nav className="flex items-center gap-5 sm:gap-7">
+        <nav className="flex items-center gap-3.5 sm:gap-7">
 
           <Link to="/" className={navClass(pathname === '/')}>
             Matches
             {pathname === '/' && (
-              <span className="absolute -bottom-[22px] left-1/2 -translate-x-1/2 flex gap-[3px]">
+              <span className="absolute -bottom-[10px] left-1/2 -translate-x-1/2 flex gap-[3px]">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <span
                     key={i}
                     className="block w-[4px] h-[4px] rounded-full"
-                    style={{ background: '#C9A84C', opacity: 0.65 }}
+                    style={{ background: 'var(--gold)', opacity: 0.65 }}
                   />
                 ))}
               </span>
@@ -80,12 +80,12 @@ export default function Header() {
           <Link to="/stats" className={navClass(pathname === '/stats')}>
             Stats
             {pathname === '/stats' && (
-              <span className="absolute -bottom-[22px] left-1/2 -translate-x-1/2 flex gap-[3px]">
+              <span className="absolute -bottom-[10px] left-1/2 -translate-x-1/2 flex gap-[3px]">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <span
                     key={i}
                     className="block w-[4px] h-[4px] rounded-full"
-                    style={{ background: '#C9A84C', opacity: 0.65 }}
+                    style={{ background: 'var(--gold)', opacity: 0.65 }}
                   />
                 ))}
               </span>
@@ -99,8 +99,8 @@ export default function Header() {
               className={[
                 'relative overflow-hidden group/matchbtn text-[11px] font-bold tracking-[0.16em] uppercase px-4 py-[7px] border transition-all duration-200',
                 pathname === '/admin'
-                  ? 'border-[#C9A84C] text-[#0C2A17] bg-[#C9A84C]'
-                  : 'border-[#C9A84C]/40 text-[#C9A84C] hover:border-[#C9A84C]',
+                  ? 'border-[var(--gold)] text-[var(--pitch-dark)] bg-[var(--gold)]'
+                  : 'border-[var(--gold)]/40 text-[var(--gold)] hover:border-[var(--gold)]',
               ].join(' ')}
             >
               <span className="pointer-events-none absolute right-0 top-0 h-full w-[45%] translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to right, transparent, rgba(201,168,76,0.45))' }} />
@@ -111,7 +111,7 @@ export default function Header() {
             </Link>
               <button
                 onClick={logout}
-                className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#5A8C70] hover:text-white transition-colors"
+                className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--pitch-soft)] hover:text-white transition-colors"
                 title={email ? `Logged in as ${email}` : undefined}
               >
                 Log out

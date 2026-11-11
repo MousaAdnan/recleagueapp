@@ -10,6 +10,7 @@ import { getSignupToken } from '../auth/session';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
 import { formatTime, formatOvers, isUpcoming } from '../utils';
+import { Notice, SectionHeader } from '../components/ui';
 
 function getWinner(match: Match): string | null {
   if (!match.result) return null;
@@ -20,45 +21,23 @@ function getWinner(match: Match): string | null {
 }
 
 function StatCell({ value }: { value: number | null | undefined }) {
-  if (value == null) return <span style={{ color: '#D0C0A0' }}>—</span>;
+  if (value == null) return <span style={{ color: 'var(--text-ghost)' }}>—</span>;
   return <span>{value}</span>;
-}
-
-function SectionHeader({ title, badge }: { title: string; badge?: React.ReactNode }) {
-  return (
-    <div
-      className="px-5 py-3 flex items-center justify-between gap-2"
-      style={{ borderBottom: '2px solid #1a1208', background: '#FDFAF4' }}
-    >
-      <div className="flex items-center gap-2">
-        <span className="block" style={{ width: 3, height: 16, background: '#C9A84C', flexShrink: 0 }} />
-        <h3 className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>
-          {title}
-        </h3>
-        <span className="flex items-center gap-[3px] ml-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <span key={i} className="block w-[4px] h-[4px] rounded-full" style={{ background: '#C9A84C', opacity: 0.3 }} />
-          ))}
-        </span>
-      </div>
-      {badge}
-    </div>
-  );
 }
 
 function TeamStatsTable({ label, rows }: { label: string; rows: MatchPlayerStats[] }) {
   return (
-    <section style={{ background: 'white', border: '1px solid #E8DFD0', overflow: 'hidden' }}>
+    <section style={{ background: 'white', border: '1px solid var(--border)', overflow: 'hidden' }}>
       <SectionHeader title={label} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ borderBottom: '1px solid #F0E8D8' }}>
+            <tr style={{ borderBottom: '1px solid var(--cream-3)' }}>
               {['Player', 'Runs', 'Wkts', 'RC', 'Overs', 'Pts'].map((h, i) => (
                 <th
                   key={h}
                   className={`px-5 py-2.5 font-scoreboard text-[11px] tracking-[0.2em] ${i === 0 ? 'text-left' : 'text-right'}`}
-                  style={{ color: '#A08060' }}
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   {h}
                 </th>
@@ -69,26 +48,26 @@ function TeamStatsTable({ label, rows }: { label: string; rows: MatchPlayerStats
             {rows.map((s) => (
               <tr
                 key={s.id}
-                style={{ borderBottom: '1px solid #F0E8D8' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+                style={{ borderBottom: '1px solid var(--cream-3)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = '')}
               >
-                <td className="px-5 py-3 font-semibold" style={{ color: '#1a1208' }}>
+                <td className="px-5 py-3 font-semibold" style={{ color: 'var(--text-dark)' }}>
                   {s.player.name}
                 </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                   <StatCell value={s.runs} />
                 </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                   <StatCell value={s.wickets} />
                 </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                   <StatCell value={s.runsConceded} />
                 </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                   {formatOvers(s.oversBowled)}
                 </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                   <StatCell value={s.contributions} />
                 </td>
               </tr>
@@ -129,8 +108,8 @@ function SignupRow({
   return (
     <li
       className="flex items-center justify-between px-5 py-3"
-      style={{ borderBottom: '1px solid #F0E8D8' }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+      style={{ borderBottom: '1px solid var(--cream-3)' }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
       onMouseLeave={(e) => (e.currentTarget.style.background = '')}
     >
       <div className="flex items-center gap-3">
@@ -140,13 +119,13 @@ function SignupRow({
         >
           {label}
         </span>
-        <span className="font-semibold text-sm" style={{ color: '#1a1208' }}>
+        <span className="font-semibold text-sm" style={{ color: 'var(--text-dark)' }}>
           {signup.player.name}
         </span>
         {signup.promotedAt && (
           <span
             className="text-[10px] font-bold tracking-wide px-1.5 py-0.5"
-            style={{ color: '#1B5E3B', background: 'rgba(27,94,59,0.08)', border: '1px solid rgba(27,94,59,0.25)' }}
+            style={{ color: 'var(--pitch-mid)', background: 'rgba(27,94,59,0.08)', border: '1px solid rgba(27,94,59,0.25)' }}
             title="Moved up automatically when a spot opened"
           >
             ↑ FROM WAITLIST
@@ -158,9 +137,9 @@ function SignupRow({
           onClick={onRemove}
           disabled={removing}
           className="text-[11px] font-bold transition-colors px-2 py-1"
-          style={{ color: '#C8B090' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
+          style={{ color: 'var(--text-ghost)' }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--ball-red)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-ghost)')}
           aria-label={`Remove ${signup.player.name}`}
         >
           {removing ? '…' : '✕'}
@@ -255,24 +234,24 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
   }
 
   return (
-    <section style={{ background: 'white', border: '1px solid #E8DFD0', overflow: 'hidden' }}>
+    <section style={{ background: 'white', border: '1px solid var(--border)', overflow: 'hidden' }}>
       <SectionHeader
         title="Player Signups"
         badge={
           <span
             className="font-scoreboard text-[13px] tabular-nums"
-            style={{ color: isFull ? '#FF4E00' : '#4A7A5E' }}
+            style={{ color: isFull ? 'var(--orange)' : 'var(--pitch-muted)' }}
           >
             {confirmed.length} / {capacity}
             {waitlist.length > 0 && (
-              <span style={{ color: '#A08060' }}> · +{waitlist.length} waiting</span>
+              <span style={{ color: 'var(--text-muted)' }}> · +{waitlist.length} waiting</span>
             )}
           </span>
         }
       />
 
       {signups.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-center" style={{ color: '#A08060' }}>
+        <p className="px-5 py-6 text-sm text-center" style={{ color: 'var(--text-muted)' }}>
           No players signed up yet.
         </p>
       ) : (
@@ -282,7 +261,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
               key={signup.id}
               signup={signup}
               label={String(i + 1)}
-              labelColor="#C9A84C"
+              labelColor="var(--gold)"
               removing={removing === signup.player.id}
               onRemove={removeHandler(signup.player.id)}
             />
@@ -294,12 +273,12 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
         <>
           <div
             className="px-5 py-2 flex items-center justify-between"
-            style={{ background: 'rgba(255,78,0,0.04)', borderBottom: '1px solid #F0E8D8' }}
+            style={{ background: 'rgba(255,78,0,0.04)', borderBottom: '1px solid var(--cream-3)' }}
           >
-            <span className="font-scoreboard text-[12px] tracking-[0.2em]" style={{ color: '#FF4E00' }}>
+            <span className="font-scoreboard text-[12px] tracking-[0.2em]" style={{ color: 'var(--orange)' }}>
               Waitlist
             </span>
-            <span className="text-[11px]" style={{ color: '#A08060' }}>
+            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
               Moves up automatically when a spot opens
             </span>
           </div>
@@ -309,7 +288,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
                 key={signup.id}
                 signup={signup}
                 label={`W${signup.waitlistPosition}`}
-                labelColor="#FF4E00"
+                labelColor="var(--orange)"
                 removing={removing === signup.player.id}
                 onRemove={removeHandler(signup.player.id)}
               />
@@ -321,8 +300,8 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
       <div
         className="flex flex-wrap items-center gap-3 px-5 py-3"
         style={{
-          borderTop: signups.length > 0 ? '1px solid #F0E8D8' : 'none',
-          background: '#FAFAF7',
+          borderTop: signups.length > 0 ? '1px solid var(--cream-3)' : 'none',
+          background: 'var(--cream)',
         }}
       >
         <PlayerCombobox
@@ -345,33 +324,33 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
         </button>
 
         {!isOrganizer && (
-          <span className="text-[11px]" style={{ color: '#A08060' }}>
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
             Not on the list? Ask an organiser to add you.
           </span>
         )}
 
         {isOrganizer && (
         <div className="flex items-center gap-1.5 ml-auto" title="Confirmed spots for this match">
-          <span className="font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: '#A08060' }}>
+          <span className="font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: 'var(--text-muted)' }}>
             Spots
           </span>
           <button
             onClick={() => changeCapacity(capacity - 1)}
             disabled={savingCap || capacity <= Math.max(2, confirmed.length)}
             className="w-6 h-6 text-sm font-bold"
-            style={{ border: '1px solid #E8DFD0', color: '#1a1208', opacity: capacity <= Math.max(2, confirmed.length) ? 0.35 : 1 }}
+            style={{ border: '1px solid var(--border)', color: 'var(--text-dark)', opacity: capacity <= Math.max(2, confirmed.length) ? 0.35 : 1 }}
             aria-label="Remove a spot"
           >
             −
           </button>
-          <span className="font-scoreboard text-[14px] tabular-nums w-6 text-center" style={{ color: '#1a1208' }}>
+          <span className="font-scoreboard text-[14px] tabular-nums w-6 text-center" style={{ color: 'var(--text-dark)' }}>
             {capacity}
           </span>
           <button
             onClick={() => changeCapacity(capacity + 1)}
             disabled={savingCap || capacity >= 50}
             className="w-6 h-6 text-sm font-bold"
-            style={{ border: '1px solid #E8DFD0', color: '#1a1208' }}
+            style={{ border: '1px solid var(--border)', color: 'var(--text-dark)' }}
             aria-label="Add a spot"
           >
             +
@@ -381,16 +360,16 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
       </div>
 
       {signups.length > 0 && (
-        <div className="px-5 py-2.5" style={{ borderTop: '1px solid #F0E8D8', background: '#FAFAF7' }}>
+        <div className="px-5 py-2.5" style={{ borderTop: '1px solid var(--cream-3)', background: 'var(--cream)' }}>
           <ShareButtons text={signupMessage(match, signups, `${window.location.origin}/match/${match.id}`)} />
         </div>
       )}
 
       {notice && (
-        <p className="px-5 pb-3 text-[12px] font-semibold" style={{ color: '#1B5E3B', background: '#FAFAF7' }}>{notice}</p>
+        <p className="px-5 pb-3 text-[12px] font-semibold" style={{ color: 'var(--pitch-mid)', background: 'var(--cream)' }}>{notice}</p>
       )}
       {error && (
-        <p className="px-5 pb-3 text-[12px]" style={{ color: '#EF4444', background: '#FAFAF7' }}>{error}</p>
+        <p className="px-5 pb-3 text-[12px]" style={{ color: 'var(--ball-red)', background: 'var(--cream)' }}>{error}</p>
       )}
     </section>
   );
@@ -406,12 +385,12 @@ interface FairTeamsPanelProps {
 }
 
 function balanceLabel(a: number, b: number): { text: string; color: string } {
-  if (a + b === 0) return { text: 'No history', color: '#A08060' };
+  if (a + b === 0) return { text: 'No history', color: 'var(--text-muted)' };
   const pct = Math.abs(a - b) / ((a + b) / 2) * 100;
-  if (pct < 5)  return { text: 'Very Balanced', color: '#1B5E3B' };
-  if (pct < 12) return { text: 'Balanced',      color: '#4A7A5E' };
-  if (pct < 20) return { text: 'Slight Lean',   color: '#A08060' };
-  return              { text: 'Uneven',          color: '#FF4E00' };
+  if (pct < 5)  return { text: 'Very Balanced', color: 'var(--pitch-mid)' };
+  if (pct < 12) return { text: 'Balanced',      color: 'var(--pitch-muted)' };
+  if (pct < 20) return { text: 'Slight Lean',   color: 'var(--text-muted)' };
+  return              { text: 'Uneven',          color: 'var(--orange)' };
 }
 
 /** Remounted (via `key`) whenever the confirmed list changes, so stale teams never show. */
@@ -439,7 +418,7 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
   const balance = result ? balanceLabel(result.teamAScore, result.teamBScore) : null;
 
   return (
-    <section style={{ background: 'white', border: '1px solid #E8DFD0', overflow: 'hidden' }}>
+    <section style={{ background: 'white', border: '1px solid var(--border)', overflow: 'hidden' }}>
       <SectionHeader
         title="Fair Team Generator"
         badge={
@@ -449,7 +428,7 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
               style={{
                 border: `1px solid ${balance.color}`,
                 color: balance.color,
-                background: `${balance.color}18`,
+                background: `color-mix(in srgb, ${balance.color} 10%, transparent)`,
               }}
             >
               {balance.text}
@@ -460,12 +439,12 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
 
       <div className="px-5 py-4">
         {!canGenerate && (
-          <p className="text-sm mb-3" style={{ color: '#A08060' }}>
+          <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
             Sign up at least 2 players to generate fair teams.
           </p>
         )}
         {canGenerate && waitlistCount > 0 && (
-          <p className="text-[12px] mb-3" style={{ color: '#A08060' }}>
+          <p className="text-[12px] mb-3" style={{ color: 'var(--text-muted)' }}>
             Uses the {confirmedCount} confirmed players.{' '}
             {waitlistCount === 1 ? 'The 1 player on the waitlist is' : `The ${waitlistCount} on the waitlist are`} left out.
           </p>
@@ -476,10 +455,10 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
           className="btn-primary"
           style={{ opacity: !canGenerate ? 0.4 : 1 }}
         >
-          {generating ? 'Generating…' : result ? '↺ Regenerate' : '⚡ Generate Fair Teams'}
+          {generating ? 'Generating…' : result ? '↺ Regenerate' : 'Generate Fair Teams'}
         </button>
         {error && (
-          <p className="mt-3 text-sm" style={{ color: '#EF4444' }}>{error}</p>
+          <p className="mt-3 text-sm" style={{ color: 'var(--ball-red)' }}>{error}</p>
         )}
         {result && (
           <div className="mt-3">
@@ -497,42 +476,42 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
               const aWidth = total > 0 ? (result.teamAScore / total) * 100 : 50;
               return (
                 <div className="flex items-center gap-2">
-                  <span className="font-scoreboard text-[11px]" style={{ color: '#A08060' }}>A</span>
-                  <div className="flex-1 h-[5px] rounded-full overflow-hidden" style={{ background: '#F0E8D8' }}>
+                  <span className="font-scoreboard text-[11px]" style={{ color: 'var(--text-muted)' }}>A</span>
+                  <div className="flex-1 h-[5px] overflow-hidden" style={{ background: 'var(--cream-3)' }}>
                     <div
                       className="h-full transition-all duration-700"
                       style={{
                         width: `${aWidth}%`,
-                        background: 'linear-gradient(to right, #C9A84C, #4A7A5E)',
+                        background: 'var(--gold)',
                       }}
                     />
                   </div>
-                  <span className="font-scoreboard text-[11px]" style={{ color: '#A08060' }}>B</span>
+                  <span className="font-scoreboard text-[11px]" style={{ color: 'var(--text-muted)' }}>B</span>
                 </div>
               );
             })()}
           </div>
 
           {/* Two-column team list */}
-          <div className="grid grid-cols-2" style={{ borderTop: '1px solid #F0E8D8' }}>
+          <div className="grid grid-cols-2" style={{ borderTop: '1px solid var(--cream-3)' }}>
             {([
               { label: 'Team A', players: result.teamA, score: result.teamAScore },
               { label: 'Team B', players: result.teamB, score: result.teamBScore },
             ] as const).map((team, ti) => (
               <div
                 key={team.label}
-                style={{ borderRight: ti === 0 ? '1px solid #F0E8D8' : 'none' }}
+                style={{ borderRight: ti === 0 ? '1px solid var(--cream-3)' : 'none' }}
               >
                 <div
                   className="px-4 py-2 flex items-center justify-between"
-                  style={{ borderBottom: '1px solid #F0E8D8', background: '#FDFAF4' }}
+                  style={{ borderBottom: '1px solid var(--cream-3)', background: 'var(--cream)' }}
                 >
-                  <span className="font-scoreboard text-[12px] tracking-[0.2em]" style={{ color: '#1a1208' }}>
+                  <span className="font-scoreboard text-[12px] tracking-[0.2em]" style={{ color: 'var(--text-dark)' }}>
                     {team.label}
                   </span>
                   <span
                     className="font-scoreboard text-[11px] tabular-nums"
-                    style={{ color: '#C9A84C' }}
+                    style={{ color: 'var(--gold)' }}
                     title="Relative strength score"
                   >
                     {team.score.toFixed(1)}
@@ -543,17 +522,17 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
                     <li
                       key={p.id}
                       className="flex items-center gap-2 px-4 py-2.5 text-sm"
-                      style={{ borderBottom: i < team.players.length - 1 ? '1px solid #F5EFE0' : 'none' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+                      style={{ borderBottom: i < team.players.length - 1 ? '1px solid var(--cream-2)' : 'none' }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = '')}
                     >
                       <span
                         className="font-scoreboard text-[11px] tabular-nums"
-                        style={{ color: '#C9A84C', minWidth: 16 }}
+                        style={{ color: 'var(--gold)', minWidth: 16 }}
                       >
                         {i + 1}
                       </span>
-                      <span style={{ color: '#1a1208' }}>{p.name}</span>
+                      <span style={{ color: 'var(--text-dark)' }}>{p.name}</span>
                     </li>
                   ))}
                 </ul>
@@ -627,19 +606,19 @@ export default function MatchDetailPage() {
   if (loading) {
     return (
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <div className="skeleton h-3 w-20 mb-6 rounded-sm" />
+        <div className="skeleton h-3 w-20 mb-6" />
         <div
           className="relative overflow-hidden mb-6"
-          style={{ background: '#0C2A17', minHeight: 180, borderBottom: '2px solid rgba(201,168,76,0.4)' }}
+          style={{ background: 'var(--pitch-dark)', minHeight: 180, borderBottom: '2px solid rgba(201,168,76,0.4)' }}
         >
           <div className="px-10 py-10">
-            <div className="skeleton-dark h-2.5 w-28 mb-5 rounded-sm" />
-            <div className="skeleton-dark h-10 w-56 mb-3 rounded-sm" />
-            <div className="skeleton-dark h-10 w-44 mb-5 rounded-sm" />
-            <div className="skeleton-dark h-3.5 w-72 rounded-sm" />
+            <div className="skeleton-dark h-2.5 w-28 mb-5" />
+            <div className="skeleton-dark h-10 w-56 mb-3" />
+            <div className="skeleton-dark h-10 w-44 mb-5" />
+            <div className="skeleton-dark h-3.5 w-72" />
           </div>
         </div>
-        <div className="skeleton h-48 rounded-sm" />
+        <div className="skeleton h-48" />
       </main>
     );
   }
@@ -647,9 +626,9 @@ export default function MatchDetailPage() {
   if (error || !match) {
     return (
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <div className="px-5 py-4 text-sm" style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}>
+        <Notice kind="error">
           {error ?? 'Match not found.'}
-        </div>
+        </Notice>
       </main>
     );
   }
@@ -669,9 +648,9 @@ export default function MatchDetailPage() {
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 font-scoreboard text-[11px] tracking-[0.2em] uppercase mb-6 transition-colors"
-          style={{ color: '#A08060' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#A08060')}
+          style={{ color: 'var(--text-muted)' }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--orange)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
         >
           ← All Matches
         </Link>
@@ -685,10 +664,10 @@ export default function MatchDetailPage() {
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 110% 70% at 50% 115%, rgba(27,94,59,0.75) 0%, transparent 62%), radial-gradient(ellipse 75% 55% at 50% 50%, #163D25 0%, #0C2A17 75%), #0C2A17',
+                'radial-gradient(ellipse 110% 70% at 50% 115%, rgba(27,94,59,0.75) 0%, transparent 62%), radial-gradient(ellipse 75% 55% at 50% 50%, var(--pitch-deep) 0%, var(--pitch-dark) 75%), var(--pitch-dark)',
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0C2A17]/50 via-transparent to-[#0C2A17]/30 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--pitch-dark)]/50 via-transparent to-[var(--pitch-dark)]/30 pointer-events-none" />
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-stretch">
             {/* Left: teams / upcoming */}
@@ -697,11 +676,11 @@ export default function MatchDetailPage() {
                 <>
                   <span
                     className="font-scoreboard text-[11px] tracking-[0.3em] block mb-3 flex items-center gap-1.5"
-                    style={{ color: '#C9A84C' }}
+                    style={{ color: 'var(--gold)' }}
                   >
                     <span
                       className="w-2 h-2 rounded-full inline-block"
-                      style={{ background: '#C9A84C', animation: 'pulseGold 2s ease infinite' }}
+                      style={{ background: 'var(--gold)', animation: 'pulseGold 2s ease infinite' }}
                     />
                     Upcoming
                   </span>
@@ -712,7 +691,7 @@ export default function MatchDetailPage() {
                     Upcoming Match
                   </span>
                   {signups.length > 0 && (
-                    <span className="mt-2 font-scoreboard text-[13px] tracking-wide" style={{ color: '#4A7A5E' }}>
+                    <span className="mt-2 font-scoreboard text-[13px] tracking-wide" style={{ color: 'var(--pitch-muted)' }}>
                       {confirmedSignups.length} / {match.capacity} signed up
                       {waitlistCount > 0 && ` · ${waitlistCount} on waitlist`}
                     </span>
@@ -722,23 +701,23 @@ export default function MatchDetailPage() {
                 <>
                   <span
                     className="font-scoreboard text-[11px] tracking-[0.3em] block mb-4"
-                    style={{ color: '#4A7A5E' }}
+                    style={{ color: 'var(--pitch-muted)' }}
                   >
                     Match #{match.id}
                   </span>
                   <p
                     className="font-scoreboard leading-none tracking-wide mb-1"
-                    style={{ fontSize: 'clamp(28px,5vw,48px)', color: winner === match.teamA ? '#C9A84C' : 'white' }}
+                    style={{ fontSize: 'clamp(28px,5vw,48px)', color: winner === match.teamA ? 'var(--gold)' : 'white' }}
                   >
                     {match.teamA}
                     {winner === match.teamA && <span className="ml-3 text-[18px] align-middle">★</span>}
                   </p>
-                  <p className="font-scoreboard text-xl leading-none mb-1" style={{ color: '#FF4E00' }}>
+                  <p className="font-scoreboard text-xl leading-none mb-1" style={{ color: 'var(--orange)' }}>
                     VS
                   </p>
                   <p
                     className="font-scoreboard leading-none tracking-wide"
-                    style={{ fontSize: 'clamp(28px,5vw,48px)', color: winner === match.teamB ? '#C9A84C' : 'white' }}
+                    style={{ fontSize: 'clamp(28px,5vw,48px)', color: winner === match.teamB ? 'var(--gold)' : 'white' }}
                   >
                     {match.teamB}
                     {winner === match.teamB && <span className="ml-3 text-[18px] align-middle">★</span>}
@@ -748,7 +727,7 @@ export default function MatchDetailPage() {
                 <>
                   <span
                     className="font-scoreboard text-[11px] tracking-[0.3em] block mb-3"
-                    style={{ color: '#4A7A5E' }}
+                    style={{ color: 'var(--pitch-muted)' }}
                   >
                     Match #{match.id}
                   </span>
@@ -797,7 +776,7 @@ export default function MatchDetailPage() {
                   style={{ borderTop: '1px solid rgba(201,168,76,0.15)' }}
                 >
                   {match.result && (
-                    <span className="text-sm font-semibold" style={{ color: '#6EA804' }}>
+                    <span className="text-sm font-semibold" style={{ color: 'var(--gold)' }}>
                       {match.result}
                     </span>
                   )}
@@ -807,7 +786,7 @@ export default function MatchDetailPage() {
                       style={{
                         background: 'rgba(201,168,76,0.15)',
                         border: '1px solid rgba(201,168,76,0.35)',
-                        color: '#C9A84C',
+                        color: 'var(--gold)',
                       }}
                     >
                       ★ MOM — {mom.name}
@@ -847,9 +826,9 @@ export default function MatchDetailPage() {
             {stats.length === 0 ? (
               <div
                 className="px-5 py-12 text-center"
-                style={{ border: '1px solid #E8DFD0', background: 'white' }}
+                style={{ border: '1px solid var(--border)', background: 'white' }}
               >
-                <p className="text-sm" style={{ color: '#A08060' }}>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
                   No player stats recorded for this match.
                 </p>
               </div>
@@ -881,14 +860,14 @@ export default function MatchDetailPage() {
 
         {/* ── Delete ───────────────────────────────────── */}
         {isOrganizer && (
-        <div className="mt-10 pt-6" style={{ borderTop: '1px solid #E8DFD0' }}>
+        <div className="mt-10 pt-6" style={{ borderTop: '1px solid var(--border)' }}>
           <button
             onClick={handleDelete}
             disabled={deleting}
             className="text-[12px] font-semibold transition-colors"
-            style={{ color: '#C8B090' }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
+            style={{ color: 'var(--text-ghost)' }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--ball-red)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-ghost)')}
           >
             {deleting ? 'Deleting…' : 'Delete match'}
           </button>

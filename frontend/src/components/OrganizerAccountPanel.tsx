@@ -23,19 +23,19 @@ export default function OrganizerAccountPanel() {
 
   return (
     <section className="mt-12 grid sm:grid-cols-2 gap-6">
-      <form onSubmit={submit} className="p-5 space-y-3" style={{ border: '1px solid #E8DFD0', background: 'white' }}>
-        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>Change password</p>
+      <form onSubmit={submit} className="p-5 space-y-3" style={{ border: '1px solid var(--border)', background: 'white' }}>
+        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: 'var(--text-dark)' }}>Change password</p>
         <input type="password" className="field-input" placeholder="New password" autoComplete="new-password"
           minLength={12} value={next} onChange={(e) => setNext(e.target.value)} required />
         <input type="password" className="field-input" placeholder="Repeat new password" autoComplete="new-password"
           minLength={12} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         <button type="submit" className="btn-outline">Update</button>
-        {error && <p className="text-[12px]" style={{ color: '#EF4444' }}>{error}</p>}
-        {ok && <p className="text-[12px] font-semibold" style={{ color: '#1B5E3B' }}>{ok}</p>}
+        {error && <p className="text-[12px]" style={{ color: 'var(--ball-red)' }}>{error}</p>}
+        {ok && <p className="text-[12px] font-semibold" style={{ color: 'var(--pitch-mid)' }}>{ok}</p>}
       </form>
 
-      <div className="p-5 text-sm space-y-2" style={{ border: '1px solid #E8DFD0', background: 'white', color: '#7A6A50' }}>
-        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: '#1a1208' }}>Adding an organiser</p>
+      <div className="p-5 text-sm space-y-2" style={{ border: '1px solid var(--border)', background: 'white', color: 'var(--text-muted)' }}>
+        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: 'var(--text-dark)' }}>Adding an organiser</p>
         <p>
           Invite them under <strong>Authentication → Users</strong> in the Supabase dashboard, then set
           their <code>app_metadata</code> to <code>{'{"role": "organizer"}'}</code>. Until that's set they can

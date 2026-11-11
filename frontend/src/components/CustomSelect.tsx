@@ -76,13 +76,12 @@ export default function CustomSelect({
         className="w-full text-left flex items-center justify-between gap-2"
         style={{
           padding: '7px 10px',
-          border: '1px solid #E8DFD0',
-          borderBottom: `2px solid ${open ? '#FF4E00' : '#1a1208'}`,
+          border: '1px solid var(--border)',
+          borderBottom: `2px solid ${open ? 'var(--orange)' : 'var(--text-dark)'}`,
           background: 'white',
           fontFamily: "'DM Sans', sans-serif",
           fontSize: 13,
-          color: selected ? '#1a1208' : '#C8B090',
-          outline: 'none',
+          color: selected ? 'var(--text-dark)' : 'var(--text-ghost)',
           transition: 'border-color 150ms',
         }}
       >
@@ -97,7 +96,7 @@ export default function CustomSelect({
         >
           <path
             d="M1 1l4 4 4-4"
-            stroke="#7A6A50"
+            style={{ stroke: 'var(--text-muted)' }}
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -117,8 +116,8 @@ export default function CustomSelect({
             width: Math.max(rect.width, 180),
             zIndex: 9997,
             background: 'white',
-            border: '1px solid #E8DFD0',
-            borderTop: '2px solid #1a1208',
+            border: '1px solid var(--border)',
+            borderTop: '2px solid var(--text-dark)',
             boxShadow: '0 6px 24px rgba(26,18,8,0.13)',
             maxHeight: 240,
             overflowY: 'auto',
@@ -139,15 +138,14 @@ export default function CustomSelect({
                   fontFamily: "'DM Sans', sans-serif",
                   fontSize: 13,
                   fontWeight: active ? 600 : 400,
-                  color: active ? '#FF4E00' : '#1a1208',
+                  color: active ? 'var(--orange)' : 'var(--text-dark)',
                   background: active ? 'rgba(255,78,0,0.05)' : 'transparent',
                   border: 'none',
-                  borderBottom: '1px solid #F5EFE0',
-                  outline: 'none',
+                  borderBottom: '1px solid var(--cream-2)',
                   transition: 'background 100ms',
                 }}
                 onMouseEnter={(e) => {
-                  if (!active) e.currentTarget.style.background = '#F5EFE0';
+                  if (!active) e.currentTarget.style.background = 'var(--cream-2)';
                 }}
                 onMouseLeave={(e) => {
                   if (!active) e.currentTarget.style.background = 'transparent';
