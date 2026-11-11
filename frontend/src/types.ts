@@ -43,6 +43,12 @@ export interface WithdrawalResult {
   promoted: MatchSignup[];
 }
 
+/** Published teams for a match, in listed order. Both empty when none are published. */
+export interface TeamSheet {
+  teamA: Player[];
+  teamB: Player[];
+}
+
 export interface FairTeamResult {
   teamA: Player[];
   teamB: Player[];

@@ -1,4 +1,4 @@
-import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
+import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult, TeamSheet } from './types';
 
 import { forgetSignupToken, getSignupToken, saveSignupToken } from './auth/session';
 import { getAccessToken } from './lib/supabase';
@@ -156,6 +156,29 @@ export async function generateMatchTeams(matchId: number): Promise<FairTeamResul
   const res = await apiFetch(`/matches/${matchId}/fair-teams`, { method: 'POST' });
   if (!res.ok) throw await errorFrom(res, 'Failed to generate teams');
   return res.json();
+}
+
+// ── Published team sheets ──────────────────────────────────────────────────
+
+export async function fetchTeams(matchId: number): Promise<TeamSheet> {
+  const res = await apiFetch(`/matches/${matchId}/teams`);
+  if (!res.ok) throw await errorFrom(res, 'Failed to load teams');
+  return res.json();
+}
+
+export async function publishTeams(matchId: number, teamA: number[], teamB: number[]): Promise<TeamSheet> {
+  const res = await apiFetch(`/matches/${matchId}/teams`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ teamA, teamB }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Failed to publish teams');
+  return res.json();
+}
+
+export async function clearTeams(matchId: number): Promise<void> {
+  const res = await apiFetch(`/matches/${matchId}/teams`, { method: 'DELETE' });
+  if (!res.ok) throw await errorFrom(res, 'Failed to clear teams');
 }
 
 // ── Scorecard scanning ─────────────────────────────────────────────────────
