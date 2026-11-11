@@ -9,16 +9,8 @@ import { signupMessage, teamsMessage } from '../share';
 import { getSignupToken } from '../auth/session';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
-import { formatTime, formatOvers, isUpcoming } from '../utils';
+import { formatTime, formatOvers, getWinner, isUpcoming } from '../utils';
 import { Notice, SectionHeader } from '../components/ui';
-
-function getWinner(match: Match): string | null {
-  if (!match.result) return null;
-  const r = match.result.toLowerCase().trim();
-  if (match.teamA && r.startsWith(match.teamA.toLowerCase())) return match.teamA;
-  if (match.teamB && r.startsWith(match.teamB.toLowerCase())) return match.teamB;
-  return null;
-}
 
 function StatCell({ value }: { value: number | null | undefined }) {
   if (value == null) return <span style={{ color: 'var(--text-ghost)' }}>—</span>;

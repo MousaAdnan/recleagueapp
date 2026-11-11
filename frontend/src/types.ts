@@ -61,6 +61,8 @@ export interface PlayerAggregate {
   totalContributions: number;
   economy: number | null;
   wins: number;
+  decided: number;          // matches with a winner where the player's side is known
+  winPct: number | null;    // wins / decided, 0-100; null when nothing decided
   runsPerGame: number;
   wicketsPerGame: number;
   contributionsPerGame: number;

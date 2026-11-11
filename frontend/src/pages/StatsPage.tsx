@@ -5,12 +5,14 @@ import { fetchAllStats } from '../api';
 import { aggregateStats } from '../utils';
 import { Notice } from '../components/ui';
 
-type AggKey = 'matches' | 'totalRuns' | 'totalWickets' | 'economy'
+type AggKey = 'matches' | 'wins' | 'winPct' | 'totalRuns' | 'totalWickets' | 'economy'
   | 'totalContributions' | 'runsPerGame' | 'wicketsPerGame' | 'contributionsPerGame';
 type SortKey = 'name' | AggKey;
 
 const COLUMNS: { key: AggKey; label: string; title: string }[] = [
   { key: 'matches',              label: 'M',      title: 'Matches played' },
+  { key: 'wins',                 label: 'W',      title: 'Matches won' },
+  { key: 'winPct',               label: 'Win %',  title: 'Share of decided matches won (ties and no-results left out)' },
   { key: 'totalRuns',            label: 'Runs',   title: 'Total runs scored' },
   { key: 'runsPerGame',          label: 'Avg',    title: 'Runs per game' },
   { key: 'totalWickets',         label: 'Wkts',   title: 'Total wickets taken' },
@@ -62,7 +64,7 @@ interface LeaderCardProps {
   dark?: boolean;
   animate?: boolean;
   numericTarget?: number;
-  icon?: 'bat' | 'ball' | null;
+  icon?: 'bat' | 'ball' | 'stumps' | null;
 }
 
 function BatIcon() {
@@ -80,6 +82,18 @@ function BallIcon() {
       <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.85"/>
       <path d="M 2 12 C 5 8, 19 8, 22 12" fill="none" stroke="white" strokeWidth="1.5" opacity="0.7"/>
       <path d="M 2 12 C 5 16, 19 16, 22 12" fill="none" stroke="white" strokeWidth="1.5" opacity="0.7"/>
+    </svg>
+  );
+}
+
+function StumpsIcon() {
+  return (
+    <svg width="14" height="16" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="1" y="6" width="2.5" height="17" fill="currentColor" />
+      <rect x="8.8" y="6" width="2.5" height="17" fill="currentColor" />
+      <rect x="16.5" y="6" width="2.5" height="17" fill="currentColor" />
+      <rect x="0" y="4" width="8.5" height="2.2" fill="currentColor" />
+      <rect x="11" y="4" width="8.5" height="2.2" fill="currentColor" />
     </svg>
   );
 }
@@ -102,6 +116,9 @@ function LeaderCard({ label, value, sub, dark = false, animate = false, numericT
         {icon === 'ball' && (
           <span style={{ color: 'var(--ball-red)' }}><BallIcon /></span>
         )}
+        {icon === 'stumps' && (
+          <span style={{ color: 'var(--gold)' }}><StumpsIcon /></span>
+        )}
         <p
           className="font-scoreboard text-[11px] tracking-[0.25em]"
           style={{ color: dark ? 'var(--pitch-muted)' : 'var(--text-muted)' }}
@@ -112,7 +129,7 @@ function LeaderCard({ label, value, sub, dark = false, animate = false, numericT
       <p
         className="font-display font-bold text-2xl leading-tight truncate"
         style={{
-          color: dark ? (icon === 'bat' ? 'var(--gold)' : icon === 'ball' ? 'var(--ball-red-light)' : 'white') : 'var(--text-dark)',
+          color: dark ? (icon === 'bat' || icon === 'stumps' ? 'var(--gold)' : icon === 'ball' ? 'var(--ball-red-light)' : 'white') : 'var(--text-dark)',
           animation: animate ? 'countUp 600ms cubic-bezier(0.22,1,0.36,1) both' : 'none',
         }}
       >
@@ -173,6 +190,8 @@ export default function StatsPage() {
 
   const topRuns    = aggregates.length ? Math.max(...aggregates.map((a) => a.totalRuns))    : 0;
   const topWickets = aggregates.length ? Math.max(...aggregates.map((a) => a.totalWickets)) : 0;
+  // Most wins; a better win rate breaks a tie.
+  const winsLeader = [...aggregates].sort((a, b) => b.wins - a.wins || (b.winPct ?? 0) - (a.winPct ?? 0))[0];
 
   return (
     <main className="page-enter max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-14">
@@ -225,12 +244,13 @@ export default function StatsPage() {
               icon: 'ball',
             } as LeaderCardProps,
             {
-              label: 'Avg Matches',
-              numericTarget: Math.round(aggregates.reduce((s, a) => s + a.matches, 0) / (aggregates.length || 1)),
-              value: String(Math.round(aggregates.reduce((s, a) => s + a.matches, 0) / (aggregates.length || 1))),
-              sub: 'per player',
-              dark: false,
-              icon: null,
+              label: 'Most Wins',
+              value: winsLeader && winsLeader.wins > 0 ? winsLeader.player.name : '—',
+              sub: winsLeader && winsLeader.wins > 0
+                ? `${winsLeader.wins} win${winsLeader.wins !== 1 ? 's' : ''} · ${winsLeader.winPct}% of decided`
+                : 'No results in the book yet',
+              dark: true,
+              icon: 'stumps',
             } as LeaderCardProps,
           ].map((c) => (
             <div
@@ -319,7 +339,7 @@ export default function StatsPage() {
                     </button>
                   </th>
                   {COLUMNS.map((col) => (
-                    <th key={col.key} className="text-right px-4 py-3.5">
+                    <th key={col.key} className="text-right px-4 py-3.5 whitespace-nowrap">
                       <button
                         onClick={() => handleSort(col.key)}
                         title={col.title}
@@ -405,7 +425,7 @@ export default function StatsPage() {
               <p className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
                 {filtered.length} player{filtered.length !== 1 ? 's' : ''}
                 {search ? ` matching "${search}"` : ''}
-                {' · '}Eco = Economy · Cont = Contributions · /G = per game
+                {' · '}W = Wins · Win % of decided matches · Eco = Economy · Cont = Contributions · /G = per game
               </p>
             </div>
           )}
