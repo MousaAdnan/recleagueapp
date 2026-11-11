@@ -1,6 +1,7 @@
 package com.mousa.recleagueapp.controller;
 
 import com.mousa.recleagueapp.dto.BulkStatsRequest;
+import com.mousa.recleagueapp.exception.ApiException;
 import com.mousa.recleagueapp.model.AuditEventType;
 import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.dto.MatchPlayerStatsRequest;
@@ -52,6 +53,9 @@ public class MatchPlayerStatsController {
 
         if (player.isEmpty() || match.isEmpty()) {
             return ResponseEntity.badRequest().build();
+        }
+        if (matchPlayerStatsRepository.existsByPlayerIdAndMatchId(req.getPlayerId(), req.getMatchId())) {
+            throw ApiException.conflict(player.get().getName() + " already has stats for this match. Edit that row instead.");
         }
 
         MatchPlayerStats stats = new MatchPlayerStats();
@@ -108,6 +112,15 @@ public class MatchPlayerStatsController {
             toSave.add(stats);
         }
 
+        long distinct = req.getRows().stream().map(MatchPlayerStatsRequest::getPlayerId).distinct().count();
+        if (distinct != req.getRows().size()) {
+            throw ApiException.badRequest("A player appears twice on this card");
+        }
+        if (!req.isReplaceExisting() && req.getRows().stream()
+                .anyMatch(r -> matchPlayerStatsRepository.existsByPlayerIdAndMatchId(r.getPlayerId(), req.getMatchId()))) {
+            throw ApiException.conflict("Some of these players already have stats for this match. Replace the card instead.");
+        }
+
         if (req.isReplaceExisting()) {
             matchPlayerStatsRepository.deleteAll(
                     matchPlayerStatsRepository.findByMatchId(req.getMatchId()));
@@ -117,5 +130,36 @@ public class MatchPlayerStatsController {
         audit.record(AuditEventType.STATS_SAVED, req.getMatchId(), null, AuditService.currentActor(),
                 "bulk rows=" + saved.size() + (req.isReplaceExisting() ? " replace" : ""));
         return ResponseEntity.ok(saved);
+    }
+
+    /**
+     * Corrects one stat row in place. The row's player and match don't change; every stat
+     * value is replaced by what is sent (missing means blank).
+     */
+    @PatchMapping("/match_player_stats/{id}")
+    @Transactional
+    public MatchPlayerStats editStats(@PathVariable Long id, @Valid @RequestBody MatchPlayerStatsRequest req) {
+        MatchPlayerStats stats = matchPlayerStatsRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Stat row not found"));
+        stats.setTeamName(req.getTeamName() == null ? null : req.getTeamName().strip());
+        stats.setRuns(req.getRuns());
+        stats.setRunsConceded(req.getRunsConceded());
+        stats.setWickets(req.getWickets());
+        stats.setOversBowled(req.getOversBowled());
+        stats.setContributions(req.getContributions());
+        audit.record(AuditEventType.STATS_EDITED, stats.getMatch().getId(), stats.getPlayer().getId(),
+                AuditService.currentActor(), "edited row=" + id);
+        return stats;
+    }
+
+    @DeleteMapping("/match_player_stats/{id}")
+    @Transactional
+    public ResponseEntity<Void> deleteStats(@PathVariable Long id) {
+        MatchPlayerStats stats = matchPlayerStatsRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Stat row not found"));
+        matchPlayerStatsRepository.delete(stats);
+        audit.record(AuditEventType.STATS_EDITED, stats.getMatch().getId(), stats.getPlayer().getId(),
+                AuditService.currentActor(), "deleted row=" + id);
+        return ResponseEntity.noContent().build();
     }
 }
