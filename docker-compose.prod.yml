@@ -24,6 +24,10 @@ services:
   web:
     ports: !reset []
     logging: *logging
+    # Trust Caddy's X-Forwarded-For so nginx (and the backend's rate limiter) see the
+    # real client address. Only safe because Caddy is the only thing that reaches nginx.
+    volumes:
+      - ./deploy/nginx-realip.conf:/etc/nginx/conf.d/realip.conf:ro
 
   caddy:
     image: caddy:2-alpine
