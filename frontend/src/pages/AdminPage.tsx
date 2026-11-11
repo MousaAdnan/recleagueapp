@@ -7,6 +7,7 @@ import PlayerCombobox from '../components/PlayerCombobox';
 import OrganizerAccountPanel from '../components/OrganizerAccountPanel';
 import UsagePanel from '../components/UsagePanel';
 import MembersPanel from '../components/MembersPanel';
+import RosterPanel from '../components/RosterPanel';
 
 type MatchType = 'past' | 'upcoming' | null;
 type Step = 'match' | 'stats' | 'result';
@@ -227,6 +228,7 @@ export default function AdminPage() {
         </div>
 
         <MembersPanel />
+        <RosterPanel />
         <UsagePanel />
         <OrganizerAccountPanel />
       </main>
