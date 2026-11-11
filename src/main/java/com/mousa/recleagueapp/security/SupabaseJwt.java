@@ -2,10 +2,6 @@ package com.mousa.recleagueapp.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -18,12 +14,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,10 +29,12 @@ import java.util.Map;
  * issued by this project ({@code iss}), meant for signed-in users ({@code aud =
  * authenticated}) and unexpired.
  *
- * Organizer rights come from {@code app_metadata.role}, which only the project's service
- * role (dashboard / admin API) can set. {@code user_metadata} is ignored on purpose:
- * users can edit their own user_metadata, so trusting it would let anyone make
- * themselves an organizer.
+ * Roles are decided in {@link LeagueAuthenticationConverter} from our own league_members
+ * table. The only role read from the token is the first-admin bootstrap,
+ * {@code app_metadata.role}, which only the project's service role (dashboard / admin
+ * API) can set. {@code user_metadata} is ignored on purpose: users can edit their own
+ * user_metadata, so trusting it would let anyone make themselves an organizer. Email is
+ * never used for roles either: with confirmation off, anyone can sign up as any address.
  */
 public final class SupabaseJwt {
 
@@ -95,26 +91,18 @@ public final class SupabaseJwt {
                 : OAuth2TokenValidatorResult.failure(error);
     }
 
-    /** ROLE_ORGANIZER when app_metadata.role (or one of app_metadata.roles) is "organizer". */
-    public static Collection<GrantedAuthority> authorities(Jwt jwt) {
+    /**
+     * True when {@code app_metadata.role} (or one of {@code app_metadata.roles}) is
+     * "organizer": the first-admin bootstrap, settable only from the Supabase dashboard.
+     */
+    public static boolean isBootstrapOrganizer(Jwt jwt) {
         Map<String, Object> appMetadata = jwt.getClaimAsMap("app_metadata");
-        if (appMetadata == null) return List.of();
+        if (appMetadata == null) return false;
 
         boolean organizer = ORGANIZER_ROLE.equalsIgnoreCase(String.valueOf(appMetadata.get("role")));
         if (!organizer && appMetadata.get("roles") instanceof Collection<?> roles) {
             organizer = roles.stream().anyMatch(r -> ORGANIZER_ROLE.equalsIgnoreCase(String.valueOf(r)));
         }
-        return organizer
-                ? List.of(new SimpleGrantedAuthority("ROLE_" + SecurityConfig.ORGANIZER))
-                : List.of();
-    }
-
-    /** Names the principal by email (readable in the audit log), falling back to the user id. */
-    public static Converter<Jwt, AbstractAuthenticationToken> authenticationConverter() {
-        return jwt -> {
-            String email = jwt.getClaimAsString("email");
-            String name = email != null && !email.isBlank() ? email : jwt.getSubject();
-            return new JwtAuthenticationToken(jwt, authorities(jwt), name);
-        };
+        return organizer;
     }
 }

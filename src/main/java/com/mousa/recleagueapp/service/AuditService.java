@@ -38,6 +38,12 @@ public class AuditService {
         record(type, matchId, playerId, actor, detail);
     }
 
+    /** How a signed-in user is named in the audit log: email when there is one, else the user id. */
+    public static String actorFor(String email, String userId) {
+        String actor = email != null && !email.isBlank() ? email : userId;
+        return actor == null ? AuditEvent.PLAYER : (actor.length() > 255 ? actor.substring(0, 255) : actor);
+    }
+
     /** The logged-in organizer's username, or {@link AuditEvent#PLAYER} for anonymous requests. */
     public static String currentActor() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

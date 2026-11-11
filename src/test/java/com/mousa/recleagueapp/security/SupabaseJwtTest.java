@@ -15,7 +15,6 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -69,27 +68,27 @@ class SupabaseJwtTest {
     @Test
     void organizerTokenIsAcceptedAndGetsTheRole() throws Exception {
         Jwt jwt = decoder.decode(es256(c -> c.claim("app_metadata", Map.of("role", "organizer"))));
-        assertThat(roles(jwt)).containsExactly("ROLE_ORGANIZER");
+        assertThat(SupabaseJwt.isBootstrapOrganizer(jwt)).isTrue();
         assertThat(jwt.getClaimAsString("email")).isEqualTo("captain@example.com");
     }
 
     @Test
     void rolesListAlsoWorks() throws Exception {
         Jwt jwt = decoder.decode(es256(c -> c.claim("app_metadata", Map.of("roles", List.of("treasurer", "Organizer")))));
-        assertThat(roles(jwt)).containsExactly("ROLE_ORGANIZER");
+        assertThat(SupabaseJwt.isBootstrapOrganizer(jwt)).isTrue();
     }
 
     @Test
     void ordinaryUserIsAuthenticatedButNotAnOrganizer() throws Exception {
         Jwt jwt = decoder.decode(es256(c -> c.claim("app_metadata", Map.of("provider", "email"))));
-        assertThat(roles(jwt)).isEmpty();
+        assertThat(SupabaseJwt.isBootstrapOrganizer(jwt)).isFalse();
     }
 
     @Test
     void userMetadataCannotGrantTheRole() throws Exception {
         // Users can write their own user_metadata, so it must never count.
         Jwt jwt = decoder.decode(es256(c -> c.claim("user_metadata", Map.of("role", "organizer"))));
-        assertThat(roles(jwt)).isEmpty();
+        assertThat(SupabaseJwt.isBootstrapOrganizer(jwt)).isFalse();
     }
 
     @Test
@@ -126,7 +125,7 @@ class SupabaseJwtTest {
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256),
                 claims(c -> c.claim("app_metadata", Map.of("role", "organizer"))));
         jwt.sign(new MACSigner(secret.getBytes(StandardCharsets.UTF_8)));
-        assertThat(roles(legacy.decode(jwt.serialize()))).containsExactly("ROLE_ORGANIZER");
+        assertThat(SupabaseJwt.isBootstrapOrganizer(legacy.decode(jwt.serialize()))).isTrue();
 
         SignedJWT forged = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims(c -> {}));
         forged.sign(new MACSigner("a-different-secret-also-32-bytes-long!!".getBytes(StandardCharsets.UTF_8)));
@@ -149,10 +148,6 @@ class SupabaseJwtTest {
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
-
-    private static List<String> roles(Jwt jwt) {
-        return SupabaseJwt.authorities(jwt).stream().map(GrantedAuthority::getAuthority).toList();
-    }
 
     private static String es256(Consumer<JWTClaimsSet.Builder> customize) throws Exception {
         SignedJWT jwt = new SignedJWT(header(), claims(customize));
