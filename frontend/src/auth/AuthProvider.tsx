@@ -33,27 +33,31 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   const loggedIn = session != null || hasDevToken;
 
-  const refresh = useCallback(async (): Promise<Me | null> => {
-    try {
-      const next = await fetchMe();
-      setMe(next);
-      if (import.meta.env.DEV && next == null && devToken()) {
-        // A dev token the API rejects (expired, wrong secret): drop it.
-        setDevToken(null);
-        setHasDevToken(false);
-      }
-      return next;
-    } catch {
-      setMe(null);
-      return null;
+  const applyMe = useCallback((next: Me | null) => {
+    setMe(next);
+    if (import.meta.env.DEV && next == null && devToken()) {
+      // A dev token the API rejects (expired, wrong secret): drop it.
+      setDevToken(null);
+      setHasDevToken(false);
     }
   }, []);
 
+  const refresh = useCallback(async (): Promise<Me | null> => {
+    const next = await fetchMe().catch(() => null);
+    applyMe(next);
+    return next;
+  }, [applyMe]);
+
+  // Ask the API who this is whenever the login (or its token) changes.
   const accessToken = session?.access_token;
   useEffect(() => {
-    if (sessionLoading) return;
-    if (loggedIn) refresh();
-  }, [loggedIn, accessToken, sessionLoading, refresh]);
+    if (sessionLoading || !loggedIn) return;
+    let live = true;
+    fetchMe()
+      .catch(() => null)
+      .then((next) => { if (live) applyMe(next); });
+    return () => { live = false; };
+  }, [loggedIn, accessToken, sessionLoading, applyMe]);
 
   async function login(email: string, password: string) {
     if (!supabase) throw new Error('Login is not set up on this site.');
