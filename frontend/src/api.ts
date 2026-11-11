@@ -2,6 +2,7 @@ import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup
 
 import { forgetSignupToken, getSignupToken, saveSignupToken } from './auth/session';
 import { getAccessToken } from './lib/supabase';
+import type { Me } from './auth/context';
 
 const BASE = '';
 
@@ -235,4 +236,82 @@ export async function fetchUsageMetrics(from: string, to: string): Promise<Usage
   const res = await apiFetch(`/admin/metrics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   if (!res.ok) throw await errorFrom(res, 'Failed to load usage');
   return res.json();
+}
+
+// ── Accounts and league membership ─────────────────────────────────────────
+
+/** What the API makes of the current login; null when not logged in or the token is refused. */
+export async function fetchMe(): Promise<Me | null> {
+  const res = await apiFetch('/auth/me');
+  if (res.status === 401) return null;
+  if (!res.ok) throw await errorFrom(res, 'Could not check your login');
+  return res.json();
+}
+
+export interface LeagueInfo {
+  name: string;
+  guestsEnabled: boolean;
+}
+
+export async function fetchLeague(): Promise<LeagueInfo> {
+  const res = await apiFetch('/league');
+  if (!res.ok) throw await errorFrom(res, 'Failed to load the league');
+  return res.json();
+}
+
+export async function joinLeague(code: string, displayName: string): Promise<void> {
+  const res = await apiFetch('/league/join', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, displayName }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not join the league');
+}
+
+export type LeagueRole = 'MEMBER' | 'ADMIN';
+
+export interface Member {
+  id: number;
+  displayName: string;
+  email: string | null;
+  role: LeagueRole;
+  joinedAt: string;
+}
+
+export async function fetchMembers(): Promise<Member[]> {
+  const res = await apiFetch('/league/members');
+  if (!res.ok) throw await errorFrom(res, 'Failed to load members');
+  return res.json();
+}
+
+export async function changeMemberRole(id: number, role: LeagueRole): Promise<Member> {
+  const res = await apiFetch(`/league/members/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not change the role');
+  return res.json();
+}
+
+export async function removeMember(id: number): Promise<void> {
+  const res = await apiFetch(`/league/members/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw await errorFrom(res, 'Could not remove the member');
+}
+
+export async function fetchInviteCode(): Promise<string> {
+  const res = await apiFetch('/league/invite');
+  if (!res.ok) throw await errorFrom(res, 'Failed to load the invite link');
+  return (await res.json()).code;
+}
+
+export async function rotateInviteCode(): Promise<string> {
+  const res = await apiFetch('/league/invite/rotate', { method: 'POST' });
+  if (!res.ok) throw await errorFrom(res, 'Could not make a new invite link');
+  return (await res.json()).code;
+}
+
+/** The link members are sent. The code is in the fragment so it never reaches server logs. */
+export function inviteLink(code: string): string {
+  return `${window.location.origin}/join#code=${encodeURIComponent(code)}`;
 }

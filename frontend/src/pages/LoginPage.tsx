@@ -1,25 +1,66 @@
-import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import { Notice } from '../components/ui';
+import { AFTER_LOGIN_KEY } from '../auth/AuthProvider';
+import { setDevToken, supabase } from '../lib/supabase';
+import MembershipCard from '../components/MembershipCard';
+import { Button, Notice, TextField } from '../components/ui';
 
 /** Only lets the app navigate to its own pages after login, never to another site. */
-function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/admin';
+function safeNext(next: string | null): string | null {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : null;
+}
+
+type Mode = 'login' | 'signup';
+
+function readAfterLogin(): string | null {
+  try {
+    const v = sessionStorage.getItem(AFTER_LOGIN_KEY);
+    sessionStorage.removeItem(AFTER_LOGIN_KEY);
+    return safeNext(v);
+  } catch {
+    return null;
+  }
+}
+
+/** Development only: paste a token from scripts/dev-token.mjs. Stripped from production builds. */
+function DevLogin({ next }: { next: string }) {
+  const [token, setToken] = useState('');
+  return (
+    <form
+      className="mt-6 pt-4 border-t border-dashed border-rule space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setDevToken(token.trim());
+        window.location.assign(next);
+      }}
+    >
+      <TextField label="Dev token (local only)" value={token} onChange={(e) => setToken(e.target.value)}
+        placeholder="node scripts/dev-token.mjs …" autoComplete="off" />
+      <Button type="submit" variant="text">Use dev token</Button>
+    </form>
+  );
 }
 
 export default function LoginPage() {
-  const { isOrganizer, login, configured } = useAuth();
+  const { isLoggedIn, isOrganizer, loading, login, signUp, loginWithGoogle, configured } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const next = safeNext(params.get('next'));
+  const requested = safeNext(params.get('next'));
 
+  const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkEmail, setCheckEmail] = useState(false);
 
-  if (isOrganizer && !busy) return <Navigate to={next} replace />;
+  // Already logged in (or just back from Google): go where they were heading.
+  useEffect(() => {
+    if (loading || !isLoggedIn || busy) return;
+    const dest = requested ?? readAfterLogin() ?? (isOrganizer ? '/admin' : '/');
+    navigate(dest, { replace: true });
+  }, [loading, isLoggedIn, isOrganizer, busy, requested, navigate]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,67 +68,97 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(email.trim(), password);
-      navigate(next, { replace: true });
+      if (mode === 'login') {
+        const me = await login(email.trim(), password);
+        navigate(requested ?? (me?.organizer ? '/admin' : '/'), { replace: true });
+      } else {
+        const { needsConfirmation } = await signUp(email.trim(), password);
+        if (needsConfirmation) {
+          setCheckEmail(true);
+          setBusy(false);
+        } else {
+          navigate(requested ?? '/', { replace: true });
+        }
+      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Something went wrong');
       setBusy(false);
     }
   }
 
+  async function handleGoogle() {
+    setError(null);
+    try {
+      if (requested) sessionStorage.setItem(AFTER_LOGIN_KEY, requested);
+    } catch {
+      // storage blocked: they land on the home page instead
+    }
+    try {
+      await loginWithGoogle();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google login failed');
+    }
+  }
+
+  const tab = (m: Mode, label: string) => (
+    <button
+      type="button"
+      onClick={() => { setMode(m); setError(null); setCheckEmail(false); }}
+      aria-pressed={mode === m}
+      className={`font-scoreboard text-[15px] tracking-[0.2em] pb-1 -mb-[2px] border-b-2 transition-colors ${
+        mode === m ? 'text-ink border-orange' : 'text-muted border-transparent hover:text-ink'
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <main className="page-enter max-w-sm mx-auto px-4 sm:px-6 py-12">
-      <div className="border-b-2 border-[var(--text-dark)] pb-3 mb-8">
-        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: 'var(--gold)' }}>
-          Organiser
-        </p>
-        <h1 className="font-display font-bold text-[32px] leading-tight text-[var(--text-dark)]">Log in</h1>
+    <MembershipCard label="Members" title={mode === 'login' ? 'Log in' : 'Create an account'}>
+      <div className="flex gap-6 border-b-2 border-rule mb-5">
+        {tab('login', 'Log in')}
+        {tab('signup', 'New account')}
       </div>
 
-      <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
-        Players don't need an account — sign up for matches straight from the match page.
-      </p>
-
       {!configured && (
-        <div className="px-4 py-3 text-sm mb-6" style={{ border: '1px solid var(--border)', background: 'white', color: 'var(--text-muted)' }}>
-          Organiser login isn't set up on this site yet.
-        </div>
+        <Notice kind="info" className="mb-5">Login isn't set up on this site yet.</Notice>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="field-label" htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            className="field-input"
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label className="field-label" htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            className="field-input"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        {error && (
-          <Notice kind="error" className="px-4 py-3">
-            {error}
-          </Notice>
-        )}
-        <button type="submit" disabled={busy || !configured} className="btn-primary w-full">
-          {busy ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
-    </main>
+      {checkEmail ? (
+        <Notice kind="success">
+          Check {email.trim() || 'your inbox'} for a confirmation link, then log in here.
+        </Notice>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <TextField label="Email" type="email" autoComplete="email" value={email}
+            onChange={(e) => setEmail(e.target.value)} required />
+          <TextField label="Password" type="password" value={password}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            minLength={mode === 'signup' ? 8 : undefined}
+            hint={mode === 'signup' ? 'At least 8 characters.' : undefined}
+            onChange={(e) => setPassword(e.target.value)} required />
+          {error && <Notice kind="error">{error}</Notice>}
+          <Button type="submit" variant="primary" className="w-full justify-center" disabled={busy || !supabase}>
+            {busy ? 'One moment…' : mode === 'login' ? 'Log in' : 'Create account'}
+          </Button>
+        </form>
+      )}
+
+      <div className="flex items-center gap-3 my-5" aria-hidden>
+        <span className="flex-1 h-px bg-rule" />
+        <span className="font-scoreboard text-[11px] tracking-[0.3em] text-muted">or</span>
+        <span className="flex-1 h-px bg-rule" />
+      </div>
+      <Button variant="outline" className="w-full justify-center" onClick={handleGoogle} disabled={!supabase}>
+        Continue with Google
+      </Button>
+
+      <p className="text-[13px] text-muted mt-6 leading-relaxed">
+        No account needed to sign up for a match. An account lets you join the league with the
+        invite link and post under your own name. <Link to="/" className="underline underline-offset-2 text-ink">Back to matches</Link>
+      </p>
+
+      {import.meta.env.DEV && !supabase && <DevLogin next={requested ?? '/'} />}
+    </MembershipCard>
   );
 }
