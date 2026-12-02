@@ -1,6 +1,12 @@
-import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player } from './types';
+import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
 
 const BASE = '';
+
+/** The API sends `{ "message": "..." }` on errors; fall back to `fallback` if it didn't. */
+async function errorFrom(res: Response, fallback: string): Promise<Error> {
+  const body = await res.json().catch(() => null);
+  return new Error(body?.message || fallback);
+}
 
 export async function fetchPlayers(): Promise<Player[]> {
   const res = await fetch(`${BASE}/players`);
@@ -26,13 +32,14 @@ export async function createMatch(data: {
   pitch: number | null;
   teamA: string | null;
   teamB: string | null;
+  capacity?: number;
 }): Promise<Match> {
   const res = await fetch(`${BASE}/matches`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to create match');
+  if (!res.ok) throw await errorFrom(res, 'Failed to create match');
   return res.json();
 }
 
@@ -41,13 +48,14 @@ export async function updateMatch(id: number, data: Partial<{
   teamB: string;
   result: string;
   momId: number;
+  capacity: number;
 }>): Promise<Match> {
   const res = await fetch(`${BASE}/matches/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to update match');
+  if (!res.ok) throw await errorFrom(res, 'Failed to update match');
   return res.json();
 }
 
@@ -93,24 +101,24 @@ export async function fetchSignups(matchId: number): Promise<MatchSignup[]> {
   return res.json();
 }
 
+/** Signs a player up. Returns WAITLISTED (with a position) once the match is full. */
 export async function addSignup(matchId: number, playerId: number): Promise<MatchSignup> {
   const res = await fetch(`${BASE}/matches/${matchId}/signups`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ playerId }),
   });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => 'Failed to sign up');
-    throw new Error(msg);
-  }
+  if (!res.ok) throw await errorFrom(res, 'Failed to sign up');
   return res.json();
 }
 
-export async function removeSignup(matchId: number, playerId: number): Promise<void> {
+/** Removes a signup. `promoted` lists anyone moved up from the waitlist as a result. */
+export async function removeSignup(matchId: number, playerId: number): Promise<WithdrawalResult> {
   const res = await fetch(`${BASE}/matches/${matchId}/signups/${playerId}`, {
     method: 'DELETE',
   });
-  if (!res.ok) throw new Error('Failed to remove signup');
+  if (!res.ok) throw await errorFrom(res, 'Failed to remove signup');
+  return res.json();
 }
 
 // ── Fair Teams ─────────────────────────────────────────────────────────────
@@ -121,7 +129,14 @@ export async function generateFairTeams(playerIds: number[]): Promise<FairTeamRe
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ playerIds }),
   });
-  if (!res.ok) throw new Error('Failed to generate teams');
+  if (!res.ok) throw await errorFrom(res, 'Failed to generate teams');
+  return res.json();
+}
+
+/** Balanced teams from the match's confirmed players (the waitlist is left out). */
+export async function generateMatchTeams(matchId: number): Promise<FairTeamResult> {
+  const res = await fetch(`${BASE}/matches/${matchId}/fair-teams`, { method: 'POST' });
+  if (!res.ok) throw await errorFrom(res, 'Failed to generate teams');
   return res.json();
 }
 

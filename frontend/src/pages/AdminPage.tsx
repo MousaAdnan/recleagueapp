@@ -77,6 +77,7 @@ export default function AdminPage() {
   const [pitch,    setPitch]    = useState('');
   const [teamA,    setTeamA]    = useState('');
   const [teamB,    setTeamB]    = useState('');
+  const [capacity, setCapacity] = useState('16');
 
   const [rows,      setRows]      = useState<StatRow[]>([]);
   const [winner,    setWinner]    = useState('');
@@ -124,6 +125,7 @@ export default function AdminPage() {
         pitch:     pitch ? Number(pitch) : null,
         teamA:     teamA || null,
         teamB:     teamB || null,
+        capacity:  capacity ? Number(capacity) : 16,
       });
       setCreatedMatch(m);
       if (matchType === 'upcoming') {
@@ -308,6 +310,23 @@ export default function AdminPage() {
               <input type="number" value={pitch} onChange={(e) => setPitch(e.target.value)} placeholder="1" className="field-input" />
             </FieldGroup>
           </div>
+          {matchType === 'upcoming' && (
+            <div className="grid grid-cols-2 gap-4">
+              <FieldGroup label="Spots">
+                <input
+                  type="number"
+                  min="2"
+                  max="50"
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  className="field-input"
+                />
+              </FieldGroup>
+              <p className="text-[12px] self-end pb-2" style={{ color: '#A08060' }}>
+                Signups past this go on a waitlist and move up automatically when someone drops out.
+              </p>
+            </div>
+          )}
           {matchType === 'past' && (
             <div className="grid grid-cols-2 gap-4">
               <FieldGroup label="Team A Name (optional)">

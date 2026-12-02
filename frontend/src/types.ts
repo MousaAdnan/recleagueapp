@@ -12,6 +12,7 @@ export interface Match {
   teamB: string | null;
   result: string | null;
   momId: number | null;
+  capacity: number;     // confirmed spots; later signups are waitlisted
 }
 
 export interface MatchPlayerStats {
@@ -26,10 +27,20 @@ export interface MatchPlayerStats {
   contributions: number | null;
 }
 
+export type SignupStatus = 'CONFIRMED' | 'WAITLISTED';
+
 export interface MatchSignup {
   id: number;
   player: Player;
   signedUpAt: string;
+  status: SignupStatus;
+  waitlistPosition: number | null;  // 1-based, only for WAITLISTED
+  promotedAt: string | null;        // set when the player came off the waitlist
+}
+
+export interface WithdrawalResult {
+  removed: MatchSignup;
+  promoted: MatchSignup[];
 }
 
 export interface FairTeamResult {

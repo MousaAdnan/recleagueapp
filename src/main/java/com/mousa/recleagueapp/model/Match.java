@@ -1,6 +1,8 @@
 package com.mousa.recleagueapp.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 import java.time.LocalDateTime;
 
@@ -31,6 +33,14 @@ public class Match {
 
     @Column (name = "man_of_the_match_id")
     private Long momId;
+
+    public static final int DEFAULT_CAPACITY = 16;
+
+    /** Confirmed spots; signups beyond this go on the waitlist. */
+    @Min(value = 2, message = "A match needs at least 2 spots")
+    @Max(value = 50, message = "A match can have at most 50 spots")
+    @Column(name = "capacity", nullable = false)
+    private Integer capacity = DEFAULT_CAPACITY;
 
     public Match(){}
     public Match (Long id, LocalDateTime startTime, String location, Integer pitch,
@@ -99,6 +109,13 @@ public class Match {
     }
     public void setMomId(Long momId) {
         this.momId = momId;
+    }
+
+    public Integer getCapacity() {
+        return capacity;
+    }
+    public void setCapacity(Integer capacity) {
+        this.capacity = capacity;
     }
 
 }
