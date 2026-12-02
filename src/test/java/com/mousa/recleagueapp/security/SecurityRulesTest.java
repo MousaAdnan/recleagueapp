@@ -37,6 +37,7 @@ class SecurityRulesTest {
     @Autowired MatchSignupRepository signups;
     @Autowired MatchPlayerStatsRepository stats;
     @Autowired MatchTeamAssignmentRepository teamSheets;
+    @Autowired MatchPostRepository matchPosts;
 
     Match match;
     Player player;
@@ -44,6 +45,7 @@ class SecurityRulesTest {
     @BeforeEach
     void setUp() {
         teamSheets.deleteAll();
+        matchPosts.deleteAll();
         signups.deleteAll();
         stats.deleteAll();
         matches.deleteAll();
@@ -171,6 +173,23 @@ class SecurityRulesTest {
         mvc.perform(delete("/league/members/1").with(member)).andExpect(status().isForbidden());
         mvc.perform(get("/league/members").with(organizer())).andExpect(status().isOk());
         mvc.perform(get("/league/invite").with(organizer())).andExpect(status().isOk());
+    }
+
+    @Test
+    void commentsAndMomentsAreOpenAtTheHttpLayer() throws Exception {
+        // Reads are public; posting and deleting reach the service, which decides.
+        mvc.perform(get("/matches/{id}/comments", match.getId())).andExpect(status().isOk());
+        mvc.perform(get("/matches/{id}/moments", match.getId())).andExpect(status().isOk());
+        mvc.perform(post("/matches/{id}/comments", match.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"hi\",\"authorName\":\"Guest\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/matches/{id}/moments", match.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"hi\",\"authorName\":\"Guest\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(delete("/matches/{id}/comments/{p}", match.getId(), 999_999)).andExpect(status().isNotFound());
+        mvc.perform(delete("/matches/{id}/moments/{p}", match.getId(), 999_999)).andExpect(status().isNotFound());
+        // Other paths under a match are not opened up by these rules.
+        mvc.perform(post("/matches/{id}/whatever", match.getId())).andExpect(status().isUnauthorized());
     }
 
     @Test

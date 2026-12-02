@@ -20,6 +20,14 @@ export function formatTime(iso: string): string {
   });
 }
 
+/** "SUN 8 NOV · 14:32" for a post's dateline. */
+export function formatDateline(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day} · ${time}`.replace(/,/g, '');
+}
+
 export function formatOvers(overs: number | null): string {
   if (overs == null) return '—';
   return overs % 1 === 0 ? `${overs}.0` : `${overs}`;

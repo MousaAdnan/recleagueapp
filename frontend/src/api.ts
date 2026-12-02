@@ -1,6 +1,6 @@
-import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult, TeamSheet } from './types';
+import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult, TeamSheet, Post, PostKind } from './types';
 
-import { forgetSignupToken, getSignupToken, saveSignupToken } from './auth/session';
+import { forgetPostToken, forgetSignupToken, getPostToken, getSignupToken, savePostToken, saveSignupToken } from './auth/session';
 import { getAccessToken } from './lib/supabase';
 import type { Me } from './auth/context';
 
@@ -314,4 +314,44 @@ export async function rotateInviteCode(): Promise<string> {
 /** The link members are sent. The code is in the fragment so it never reaches server logs. */
 export function inviteLink(code: string): string {
   return `${window.location.origin}/join#code=${encodeURIComponent(code)}`;
+}
+
+// ── Comments and memorable moments ─────────────────────────────────────────
+
+export async function fetchPosts(matchId: number, kind: PostKind): Promise<Post[]> {
+  const res = await apiFetch(`/matches/${matchId}/${kind}`);
+  if (!res.ok) throw await errorFrom(res, `Failed to load ${kind}`);
+  return res.json();
+}
+
+/** Members post as themselves; guests send a name and get an edit token, kept in this browser. */
+export async function createPost(
+  matchId: number,
+  kind: PostKind,
+  post: { body: string; authorName?: string; playerId?: number | null },
+): Promise<Post> {
+  const res = await apiFetch(`/matches/${matchId}/${kind}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(post),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not post that');
+  const created: { post: Post; editToken: string | null } = await res.json();
+  if (created.editToken) savePostToken(kind, created.post.id, created.editToken);
+  return created.post;
+}
+
+export async function deletePost(matchId: number, kind: PostKind, postId: number): Promise<void> {
+  const token = getPostToken(kind, postId);
+  const res = await apiFetch(`/matches/${matchId}/${kind}/${postId}`, {
+    method: 'DELETE',
+    headers: token ? { 'X-Post-Token': token } : {},
+  });
+  if (!res.ok && res.status !== 404) throw await errorFrom(res, 'Could not remove that');
+  forgetPostToken(kind, postId);
+}
+
+/** True when this browser posted it as a guest (and so can remove it). */
+export function canRemoveAsGuest(kind: PostKind, postId: number): boolean {
+  return getPostToken(kind, postId) != null;
 }

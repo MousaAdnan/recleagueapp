@@ -23,7 +23,7 @@ public class LeagueController {
     private final LeagueService league;
     private final boolean guestsEnabled;
 
-    public LeagueController(LeagueService league, @Value("${app.guests.enabled:true}") boolean guestsEnabled) {
+    public LeagueController(LeagueService league, @Value("${app.guests.enabled:${GUESTS_ENABLED:true}}") boolean guestsEnabled) {
         this.league = league;
         this.guestsEnabled = guestsEnabled;
     }
