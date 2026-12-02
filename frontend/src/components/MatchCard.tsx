@@ -5,7 +5,6 @@ import { formatDate, formatTime } from '../utils';
 interface Props {
   match: Match;
   upcoming?: boolean;
-  onAddStats?: () => void;
 }
 
 /** CSS-only cricket field as SVG overlay */
@@ -65,7 +64,7 @@ function CricketFieldOverlay() {
   );
 }
 
-export default function MatchCard({ match, upcoming = false, onAddStats }: Props) {
+export default function MatchCard({ match, upcoming = false }: Props) {
   const navigate = useNavigate();
   const hasTeams = match.teamA && match.teamB && match.teamA !== 'TBA';
 
@@ -182,45 +181,6 @@ export default function MatchCard({ match, upcoming = false, onAddStats }: Props
           </span>
         </button>
 
-        {/* Add stats strip */}
-        {onAddStats && (
-          <div
-            className="flex items-center justify-between px-6 sm:px-10 py-3"
-            style={{
-              borderTop: '1px solid rgba(201,168,76,0.15)',
-              background: 'rgba(12,42,23,0.9)',
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className="font-scoreboard text-sm tracking-[0.25em]"
-                style={{ color: '#4A7A5E' }}
-              >
-                Match played?
-              </span>
-              {/* Over dots */}
-              <span className="hidden sm:flex items-center gap-1">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="block w-[5px] h-[5px] rounded-full"
-                    style={{ background: '#C9A84C', opacity: 0.25 }}
-                  />
-                ))}
-              </span>
-            </div>
-            <button
-              onClick={onAddStats}
-              className="btn-primary relative overflow-hidden group/addbtn"
-            >
-              <span className="pointer-events-none absolute right-0 top-0 h-full w-[45%] translate-x-full transition-transform duration-500 ease-out group-hover/addbtn:translate-x-0" style={{ background: 'linear-gradient(to right, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 top-0 h-full w-[45%] -translate-x-full transition-transform duration-500 ease-out group-hover/addbtn:translate-x-0" style={{ background: 'linear-gradient(to left, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 top-0 w-full h-[65%] -translate-y-full transition-transform duration-500 ease-out group-hover/addbtn:translate-y-0" style={{ background: 'linear-gradient(to top, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 bottom-0 w-full h-[65%] translate-y-full transition-transform duration-500 ease-out group-hover/addbtn:translate-y-0" style={{ background: 'linear-gradient(to bottom, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="relative">+ Add Stats &amp; Result</span>
-            </button>
-          </div>
-        )}
       </div>
     );
   }

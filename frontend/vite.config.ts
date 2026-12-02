@@ -9,6 +9,8 @@ export default defineConfig({
       '/players': 'http://localhost:8080',
       '/matches': 'http://localhost:8080',
       '/match_player_stats': 'http://localhost:8080',
+      '/fair-teams': 'http://localhost:8080',
+      '/scorecards': 'http://localhost:8080',
     },
   },
 })
