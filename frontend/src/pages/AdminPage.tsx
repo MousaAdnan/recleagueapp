@@ -5,6 +5,7 @@ import { fetchPlayers, createMatch, createStats, updateMatch } from '../api';
 import CustomSelect from '../components/CustomSelect';
 import PlayerCombobox from '../components/PlayerCombobox';
 
+type MatchType = 'past' | 'upcoming' | null;
 type Step = 'match' | 'stats' | 'result';
 
 interface StatRow {
@@ -17,12 +18,6 @@ interface StatRow {
   contributions: string;
 }
 
-const STEPS: { key: Step; label: string; num: string }[] = [
-  { key: 'match',  label: 'Match Details', num: '01' },
-  { key: 'stats',  label: 'Player Stats',  num: '02' },
-  { key: 'result', label: 'Result & MOM',  num: '03' },
-];
-
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
@@ -32,13 +27,49 @@ function FieldGroup({ label, children }: { label: string; children: React.ReactN
   );
 }
 
+function TypeCard({
+  title,
+  subtitle,
+  icon,
+  onClick,
+}: {
+  title: string;
+  subtitle: string;
+  icon: string;
+  onClick: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      className="flex-1 text-left p-6 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
+      style={{
+        border: `1px solid ${hover ? '#C9A84C' : '#E8DFD0'}`,
+        borderBottom: `3px solid ${hover ? '#C9A84C' : '#1a1208'}`,
+        background: hover ? '#FDFAF4' : 'white',
+      }}
+    >
+      <div className="text-3xl mb-3">{icon}</div>
+      <p className="font-scoreboard text-[15px] tracking-[0.15em] mb-1" style={{ color: '#1a1208' }}>
+        {title}
+      </p>
+      <p className="text-sm" style={{ color: '#A08060' }}>
+        {subtitle}
+      </p>
+    </button>
+  );
+}
+
 export default function AdminPage() {
   const navigate = useNavigate();
-  const [step,    setStep]    = useState<Step>('match');
-  const [players, setPlayers] = useState<Player[]>([]);
+  const [matchType,    setMatchType]    = useState<MatchType>(null);
+  const [step,         setStep]         = useState<Step>('match');
+  const [players,      setPlayers]      = useState<Player[]>([]);
   const [createdMatch, setCreatedMatch] = useState<Match | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error,   setError]   = useState<string | null>(null);
+  const [submitting,   setSubmitting]   = useState(false);
+  const [error,        setError]        = useState<string | null>(null);
 
   const [date,     setDate]     = useState('');
   const [time,     setTime]     = useState('10:00');
@@ -55,6 +86,17 @@ export default function AdminPage() {
   useEffect(() => {
     fetchPlayers().then(setPlayers).catch(() => {});
   }, []);
+
+  const STEPS: { key: Step; label: string; num: string }[] =
+    matchType === 'upcoming'
+      ? [{ key: 'match', label: 'Match Details', num: '01' }]
+      : [
+          { key: 'match',  label: 'Match Details', num: '01' },
+          { key: 'stats',  label: 'Player Stats',  num: '02' },
+          { key: 'result', label: 'Result & MOM',  num: '03' },
+        ];
+
+  const currentStepIdx = STEPS.findIndex((s) => s.key === step);
 
   function addPlayerRow() {
     setRows((r) => [...r, {
@@ -84,7 +126,11 @@ export default function AdminPage() {
         teamB:     teamB || null,
       });
       setCreatedMatch(m);
-      setStep('stats');
+      if (matchType === 'upcoming') {
+        navigate(`/match/${m.id}`);
+      } else {
+        setStep('stats');
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Error');
     } finally {
@@ -104,10 +150,10 @@ export default function AdminPage() {
           playerId:      row.playerId,
           matchId:       createdMatch.id,
           teamName:      row.teamName,
-          runs:          row.runs         ? Number(row.runs)         : null,
-          runsConceded:  row.runsConceded ? Number(row.runsConceded) : null,
-          wickets:       row.wickets      ? Number(row.wickets)      : null,
-          oversBowled:   row.oversBowled  ? Number(row.oversBowled)  : null,
+          runs:          row.runs          ? Number(row.runs)          : null,
+          runsConceded:  row.runsConceded  ? Number(row.runsConceded)  : null,
+          wickets:       row.wickets       ? Number(row.wickets)       : null,
+          oversBowled:   row.oversBowled   ? Number(row.oversBowled)   : null,
           contributions: row.contributions ? Number(row.contributions) : null,
         });
       }
@@ -127,8 +173,8 @@ export default function AdminPage() {
       const updates: Parameters<typeof updateMatch>[1] = {};
       if (winner) updates.result = winMargin ? `${winner} won by ${winMargin} runs` : `${winner} won`;
       if (momId)  updates.momId  = Number(momId);
-      if (teamA) updates.teamA = teamA;
-      if (teamB) updates.teamB = teamB;
+      if (teamA)  updates.teamA  = teamA;
+      if (teamB)  updates.teamB  = teamB;
       if (Object.keys(updates).length > 0) {
         await updateMatch(createdMatch.id, updates);
       }
@@ -141,25 +187,69 @@ export default function AdminPage() {
   }
 
   const playersInMatch = players.filter((p) => rows.some((r) => r.playerId === p.id));
-  const currentStepIdx = STEPS.findIndex((s) => s.key === step);
+
+  // ── Type selection ─────────────────────────────────────────────────────────
+
+  if (matchType === null) {
+    return (
+      <main className="page-enter max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-16">
+        <div className="border-b-2 border-[#1a1208] pb-3 mb-8">
+          <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: '#C9A84C' }}>
+            Organiser
+          </p>
+          <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
+            Add Match
+          </h1>
+        </div>
+
+        <p className="text-sm mb-6" style={{ color: '#7A6A50' }}>
+          What are you adding?
+        </p>
+
+        <div className="flex flex-col sm:flex-row gap-4">
+          <TypeCard
+            icon="📅"
+            title="Upcoming Match"
+            subtitle="Schedule a future match so players can sign up."
+            onClick={() => setMatchType('upcoming')}
+          />
+          <TypeCard
+            icon="📋"
+            title="Past Match"
+            subtitle="Log results and player stats from a match that's been played."
+            onClick={() => setMatchType('past')}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  // ── Wizard ─────────────────────────────────────────────────────────────────
 
   return (
     <main className="page-enter max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-16">
 
-      {/* Page header */}
       <div className="border-b-2 border-[#1a1208] pb-3 mb-8">
-        <p
-          className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5"
-          style={{ color: '#C9A84C' }}
-        >
-          Organiser
+        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: '#C9A84C' }}>
+          Organiser · {matchType === 'upcoming' ? 'Upcoming Match' : 'Past Match'}
         </p>
-        <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
-          Add Match
-        </h1>
+        <div className="flex items-center gap-4">
+          <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
+            Add Match
+          </h1>
+          <button
+            onClick={() => { setMatchType(null); setStep('match'); setError(null); }}
+            className="text-[11px] font-semibold transition-colors"
+            style={{ color: '#A08060' }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#A08060')}
+          >
+            ← Change
+          </button>
+        </div>
       </div>
 
-      {/* ── Step indicator ────────────────────────────── */}
+      {/* Step indicator */}
       <div className="flex gap-0 mb-8" style={{ border: '1px solid #E8DFD0' }}>
         {STEPS.map((s, i) => {
           const active   = step === s.key;
@@ -199,7 +289,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ── Step 1: Match Details ─────────────────────── */}
+      {/* ── Step 1: Match Details ───────────────────────────── */}
       {step === 'match' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -218,27 +308,33 @@ export default function AdminPage() {
               <input type="number" value={pitch} onChange={(e) => setPitch(e.target.value)} placeholder="1" className="field-input" />
             </FieldGroup>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <FieldGroup label="Team A Name (optional)">
-              <input value={teamA} onChange={(e) => setTeamA(e.target.value)} placeholder="Dads" className="field-input" />
-            </FieldGroup>
-            <FieldGroup label="Team B Name (optional)">
-              <input value={teamB} onChange={(e) => setTeamB(e.target.value)} placeholder="Lads" className="field-input" />
-            </FieldGroup>
-          </div>
+          {matchType === 'past' && (
+            <div className="grid grid-cols-2 gap-4">
+              <FieldGroup label="Team A Name (optional)">
+                <input value={teamA} onChange={(e) => setTeamA(e.target.value)} placeholder="Dads" className="field-input" />
+              </FieldGroup>
+              <FieldGroup label="Team B Name (optional)">
+                <input value={teamB} onChange={(e) => setTeamB(e.target.value)} placeholder="Lads" className="field-input" />
+              </FieldGroup>
+            </div>
+          )}
           <div className="pt-2">
             <button onClick={submitMatch} disabled={submitting} className="btn-primary">
-              {submitting ? 'Creating…' : 'Create Match →'}
+              {submitting
+                ? 'Creating…'
+                : matchType === 'upcoming'
+                ? 'Schedule Match →'
+                : 'Next — Add Stats →'}
             </button>
           </div>
         </div>
       )}
 
-      {/* ── Step 2: Player Stats ──────────────────────── */}
+      {/* ── Step 2: Player Stats ────────────────────────────── */}
       {step === 'stats' && createdMatch && (
         <div>
           <p className="text-sm mb-4" style={{ color: '#7A6A50' }}>
-            Match created. Add a row for each player who played — leave fields blank if not applicable.
+            Add a row for each player who played — leave fields blank if not applicable.
           </p>
 
           {rows.length > 0 && (
@@ -319,7 +415,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ── Step 3: Result & MOM ─────────────────────── */}
+      {/* ── Step 3: Result & MOM ────────────────────────────── */}
       {step === 'result' && createdMatch && (
         <div className="space-y-4">
           <p className="text-sm" style={{ color: '#7A6A50' }}>
@@ -335,10 +431,10 @@ export default function AdminPage() {
                   className="flex-1 px-4 py-2 text-sm font-semibold transition-colors duration-150"
                   style={{
                     border: '1px solid',
-                    borderColor: winner === name ? '#FF4E00' : '#E8DFD0',
+                    borderColor:   winner === name ? '#FF4E00' : '#E8DFD0',
                     borderBottom: `2px solid ${winner === name ? '#FF4E00' : '#1a1208'}`,
-                    background: winner === name ? 'rgba(255,78,0,0.06)' : 'white',
-                    color: winner === name ? '#FF4E00' : '#1a1208',
+                    background:    winner === name ? 'rgba(255,78,0,0.06)' : 'white',
+                    color:         winner === name ? '#FF4E00' : '#1a1208',
                   }}
                 >
                   {name}
