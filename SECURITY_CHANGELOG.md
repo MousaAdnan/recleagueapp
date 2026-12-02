@@ -97,3 +97,16 @@ A running log of changes made purely for security reasons.
 - **File:** `service/ImageScaler.java`
 - **Change:** Scorecard uploads have their pixel dimensions read from the header before decoding. Anything over 60 MP is refused.
 - **Risk mitigated:** A tiny file that declares huge dimensions making the server allocate gigabytes and fall over.
+
+---
+
+## 2026-11-11
+
+### Real client address behind Caddy
+- **Files:** `deploy/nginx-realip.conf` (new), `docker-compose.prod.yml`, `frontend/nginx.conf`
+- **Change:** In the production stack (Caddy → nginx → backend) nginx saw every request as coming from Caddy's container, and passed that address on. The backend's per-IP rate limiter therefore put the whole league in one bucket, so 30 signups in 10 minutes from anyone locked everyone out. nginx now trusts `X-Forwarded-For` only from private Docker addresses, and only in the prod compose file, where Caddy (which overwrites any client-supplied value) is the only thing that can reach it. The plain compose file, where nginx is the edge, is unchanged so clients there cannot spoof their address.
+- **Risk mitigated:** One person (or one script) exhausting the shared signup limit for the whole league; rate limits that did not limit per person.
+
+### Usage metrics reachable in production
+- **Files:** `frontend/nginx.conf`, `frontend/vite.config.ts`
+- **Change:** `/admin/metrics` was not in nginx's API list, so in production the organizer Usage panel got the SPA's HTML instead of JSON. Added an exact-match proxy block (the `/admin` page itself stays a client-side route) and the matching dev-server proxy. The endpoint still requires an organizer token.
