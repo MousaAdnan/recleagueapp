@@ -1,6 +1,8 @@
 package com.mousa.recleagueapp.controller;
 
 import com.mousa.recleagueapp.dto.BulkStatsRequest;
+import com.mousa.recleagueapp.model.AuditEventType;
+import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.dto.MatchPlayerStatsRequest;
 import com.mousa.recleagueapp.model.Match;
 import com.mousa.recleagueapp.model.MatchPlayerStats;
@@ -22,10 +24,13 @@ public class MatchPlayerStatsController {
     private final MatchPlayerStatsRepository matchPlayerStatsRepository;
     private final PlayerRepository playerRepository;
     private final MatchRepository matchRepository;
+    private final AuditService audit;
 
     public MatchPlayerStatsController(MatchPlayerStatsRepository matchPlayerStatsRepository,
                                       PlayerRepository playerRepository,
-                                      MatchRepository matchRepository) {
+                                      MatchRepository matchRepository,
+                                      AuditService audit) {
+        this.audit = audit;
         this.matchPlayerStatsRepository = matchPlayerStatsRepository;
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
@@ -55,7 +60,10 @@ public class MatchPlayerStatsController {
         stats.setOversBowled(req.getOversBowled());
         stats.setContributions(req.getContributions());
 
-        return ResponseEntity.ok(matchPlayerStatsRepository.save(stats));
+        MatchPlayerStats saved = matchPlayerStatsRepository.save(stats);
+        audit.recordStandalone(AuditEventType.STATS_SAVED, req.getMatchId(), req.getPlayerId(),
+                AuditService.currentActor(), "single");
+        return ResponseEntity.ok(saved);
     }
 
     /**
@@ -101,6 +109,9 @@ public class MatchPlayerStatsController {
                     matchPlayerStatsRepository.findByMatchId(req.getMatchId()));
         }
 
-        return ResponseEntity.ok(matchPlayerStatsRepository.saveAll(toSave));
+        List<MatchPlayerStats> saved = matchPlayerStatsRepository.saveAll(toSave);
+        audit.record(AuditEventType.STATS_SAVED, req.getMatchId(), null, AuditService.currentActor(),
+                "bulk rows=" + saved.size() + (req.isReplaceExisting() ? " replace" : ""));
+        return ResponseEntity.ok(saved);
     }
 }

@@ -1,4 +1,4 @@
-import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
+import type { UsageMetrics, FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
 
 import { authHeader, forgetSignupToken, getSignupToken, loadSession, saveSession, saveSignupToken } from './auth/session';
 
@@ -243,4 +243,12 @@ export async function createOrganizer(username: string, password: string): Promi
     body: JSON.stringify({ username, password }),
   });
   if (!res.ok) throw await errorFrom(res, 'Could not add organiser');
+}
+
+// ── Organizer metrics ──────────────────────────────────────────────────────
+
+export async function fetchUsageMetrics(from: string, to: string): Promise<UsageMetrics> {
+  const res = await apiFetch(`/admin/metrics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  if (!res.ok) throw await errorFrom(res, 'Failed to load usage');
+  return res.json();
 }
