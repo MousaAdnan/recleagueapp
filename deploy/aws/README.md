@@ -13,7 +13,8 @@ new AWS account's first year.
 ```
 Internet ──443──▶ Caddy (TLS) ──▶ nginx (React build + /api paths) ──▶ Spring Boot ──▶ Postgres
                   └───────────────────────── one EC2 instance, docker compose ──────────────────┘
-Organizer login: browser ⇄ Supabase Auth; the API verifies Supabase tokens via its JWKS.
+Member login: browser ⇄ Supabase Auth (email or Google); the API verifies tokens via its JWKS
+and reads roles from its own league_members table.
 ```
 
 ## What's here
@@ -57,9 +58,10 @@ Fill in `.env`:
 
 ```bash
 POSTGRES_PASSWORD=$(openssl rand -base64 24)
-SUPABASE_URL=https://<project-ref>.supabase.co   # organizer login (Supabase Auth)
+SUPABASE_URL=https://<project-ref>.supabase.co   # member login (Supabase Auth)
 SUPABASE_ANON_KEY=<anon key>                     # public; never the service_role key
 DOMAIN=league.example.com
+GUESTS_ENABLED=true           # false = only league members can comment and add moments
 GOOGLE_VISION_API_KEY=        # optional, enables scorecard scanning
 ```
 
@@ -71,9 +73,18 @@ chmod 600 .env
 ```
 
 The first build takes a few minutes on a micro instance. Caddy gets the certificate on
-the first HTTPS request. Log in at `https://<DOMAIN>/login` with a Supabase user that has
-`app_metadata.role = "organizer"`. In Supabase, set Site URL / Redirect URLs to
-`https://<DOMAIN>`.
+the first HTTPS request. Create your account at `https://<DOMAIN>/login`, then give that
+Supabase user `app_metadata.role = "organizer"` (SQL in the local `SECURITY_TODO.md`) and
+log in again: you are the first admin. Invite everyone else with the link under
+Admin → Members. In Supabase, set Site URL to `https://<DOMAIN>` and add
+`https://<DOMAIN>/login` to Redirect URLs (Google and email confirmations return there);
+the Google provider's own redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+
+**Client addresses.** `docker-compose.prod.yml` mounts `deploy/nginx-realip.conf` into the
+web container so nginx trusts Caddy's `X-Forwarded-For` (from private Docker addresses
+only). That is what lets the API's per-IP rate limits see each visitor rather than
+Caddy. Check it after deploying: `docker compose logs web | tail` should show real client
+addresses, not `172.x.x.x`. Don't mount that file anywhere nginx is the public edge.
 
 ## 4. Backups
 
@@ -117,5 +128,5 @@ Flyway applies new migrations when the backend starts. Hibernate runs with
 The images and env-var config carry over. The usual next step is RDS for Postgres
 (set `DB_URL` to the RDS endpoint and drop the `db` service), then ECS Fargate or App
 Runner for the two app containers behind an ALB. If you put the app behind a load
-balancer, configure nginx's `real_ip` module so the rate limiter still sees client
-addresses.
+balancer, change `set_real_ip_from` in `deploy/nginx-realip.conf` to the load
+balancer's address range so the rate limiter still sees client addresses.
