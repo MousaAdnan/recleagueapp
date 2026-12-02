@@ -19,4 +19,6 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :id")
     Optional<Match> findByIdForUpdate(@Param("id") Long id);
+
+    boolean existsByMomId(Long momId);
 }

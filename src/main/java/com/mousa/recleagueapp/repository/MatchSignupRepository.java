@@ -18,4 +18,6 @@ public interface MatchSignupRepository extends JpaRepository<MatchSignup, Long> 
     long countByMatchIdAndStatus(Long matchId, SignupStatus status);
 
     void deleteByMatchId(Long matchId);
+
+    List<MatchSignup> findByPlayerId(Integer playerId);
 }
