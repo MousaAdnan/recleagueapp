@@ -1,0 +1,150 @@
+package com.mousa.recleagueapp.security;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mousa.recleagueapp.model.Match;
+import com.mousa.recleagueapp.model.Player;
+import com.mousa.recleagueapp.repository.*;
+import com.mousa.recleagueapp.support.PostgresTestcontainer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.time.LocalDateTime;
+
+import static com.mousa.recleagueapp.support.Auth.organizer;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Reads are public, players can sign up/withdraw themselves, everything else needs an organizer. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(PostgresTestcontainer.class)
+@Testcontainers(disabledWithoutDocker = true)
+class SecurityRulesTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired MatchRepository matches;
+    @Autowired PlayerRepository players;
+    @Autowired MatchSignupRepository signups;
+    @Autowired MatchPlayerStatsRepository stats;
+
+    Match match;
+    Player player;
+
+    @BeforeEach
+    void setUp() {
+        signups.deleteAll();
+        stats.deleteAll();
+        matches.deleteAll();
+        players.deleteAll();
+        Match m = new Match();
+        m.setStartTime(LocalDateTime.now().plusDays(1));
+        match = matches.save(m);
+        player = players.save(new Player("Ali"));
+    }
+
+    @Test
+    void readsArePublic() throws Exception {
+        mvc.perform(get("/players")).andExpect(status().isOk());
+        mvc.perform(get("/matches")).andExpect(status().isOk());
+        mvc.perform(get("/match_player_stats")).andExpect(status().isOk());
+        mvc.perform(get("/matches/{id}/signups", match.getId())).andExpect(status().isOk());
+        mvc.perform(get("/scorecards/status")).andExpect(status().isOk());
+    }
+
+    @Test
+    void writesNeedAnOrganizer() throws Exception {
+        String newMatch = "{\"startTime\":\"2026-12-01T10:00:00\"}";
+        mvc.perform(post("/matches").contentType(MediaType.APPLICATION_JSON).content(newMatch))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").exists());
+        mvc.perform(post("/players").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(patch("/matches/{id}", match.getId()).contentType(MediaType.APPLICATION_JSON).content("{\"capacity\":20}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/matches/{id}", match.getId())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/match_player_stats").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/match_player_stats/bulk").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/matches/{id}/fair-teams", match.getId())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/fair-teams/generate").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/scorecards/parse")).andExpect(status().isUnauthorized());
+
+        mvc.perform(post("/matches").with(organizer()).contentType(MediaType.APPLICATION_JSON).content(newMatch))
+                .andExpect(status().isOk());
+        mvc.perform(post("/players").with(organizer()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/matches/{id}", match.getId()).with(organizer())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void forgedOrExpiredTokensAreRejected() throws Exception {
+        mvc.perform(post("/players").header("Authorization", "Bearer not.a.jwt")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aTokenWithoutTheOrganizerRoleIsForbidden() throws Exception {
+        mvc.perform(post("/players")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void playersSignUpWithoutAnAccountAndWithdrawWithTheirToken() throws Exception {
+        String body = mvc.perform(post("/matches/{id}/signups", match.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"playerId\":" + player.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cancelToken").isString())
+                .andReturn().getResponse().getContentAsString();
+        String token = json.readTree(body).get("cancelToken").asText();
+
+        // The token is only handed out once; listings never include it.
+        mvc.perform(get("/matches/{id}/signups", match.getId()))
+                .andExpect(jsonPath("$[0].cancelToken").doesNotExist())
+                .andExpect(jsonPath("$[0].cancelTokenHash").doesNotExist());
+
+        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), player.getId()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), player.getId())
+                        .header("X-Signup-Token", "wrong-token"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), player.getId())
+                        .header("X-Signup-Token", token))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void organizersCanRemoveAnySignup() throws Exception {
+        mvc.perform(post("/matches/{id}/signups", match.getId())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"playerId\":" + player.getId() + "}"));
+        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), player.getId()).with(organizer()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void storedTokenIsAHashNotTheToken() throws Exception {
+        String body = mvc.perform(post("/matches/{id}/signups", match.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"playerId\":" + player.getId() + "}"))
+                .andReturn().getResponse().getContentAsString();
+        JsonNode node = json.readTree(body);
+        String stored = signups.findById(node.get("id").asLong()).orElseThrow().getCancelTokenHash();
+        org.assertj.core.api.Assertions.assertThat(stored)
+                .isNotEqualTo(node.get("cancelToken").asText())
+                .isEqualTo(SignupTokens.hash(node.get("cancelToken").asText()));
+    }
+}

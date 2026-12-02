@@ -4,6 +4,7 @@ import type { Match, Player } from '../types';
 import { fetchPlayers, createMatch, createStats, updateMatch } from '../api';
 import CustomSelect from '../components/CustomSelect';
 import PlayerCombobox from '../components/PlayerCombobox';
+import OrganizerAccountPanel from '../components/OrganizerAccountPanel';
 
 type MatchType = 'past' | 'upcoming' | null;
 type Step = 'match' | 'stats' | 'result';
@@ -222,6 +223,8 @@ export default function AdminPage() {
             onClick={() => setMatchType('past')}
           />
         </div>
+
+        <OrganizerAccountPanel />
       </main>
     );
   }

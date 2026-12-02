@@ -11,6 +11,8 @@ export default defineConfig({
       '/match_player_stats': 'http://localhost:8080',
       '/fair-teams': 'http://localhost:8080',
       '/scorecards': 'http://localhost:8080',
+      '/auth': 'http://localhost:8080',
+      '/actuator': 'http://localhost:8080',
     },
   },
 })
