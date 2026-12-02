@@ -25,6 +25,10 @@ spring.servlet.multipart.max-request-size=16MB
 app.supabase.url=${SUPABASE_URL:}
 app.supabase.jwt-secret=${SUPABASE_JWT_SECRET:}
 
+# Guests (no account) can comment and add moments. Set GUESTS_ENABLED=false to require
+# a member login for posting. Match signups never need an account either way.
+app.guests.enabled=${GUESTS_ENABLED:true}
+
 # Health and info for uptime monitoring and container healthchecks. Only these two are
 # exposed; health shows component details (database, disk) to organisers only.
 management.endpoints.web.exposure.include=health,info

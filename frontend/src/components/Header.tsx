@@ -17,7 +17,7 @@ function StumpsLogo() {
 
 export default function Header() {
   const { pathname } = useLocation();
-  const { email, isOrganizer, logout } = useAuth();
+  const { email, displayName, isLoggedIn, isOrganizer, logout } = useAuth();
 
   function navClass(active: boolean) {
     return [
@@ -92,34 +92,40 @@ export default function Header() {
             )}
           </Link>
 
-          {isOrganizer ? (
-            <>
-          <Link
+          {isOrganizer && (
+            <Link
               to="/admin"
               className={[
-                'relative overflow-hidden group/matchbtn text-[11px] font-bold tracking-[0.16em] uppercase px-4 py-[7px] border transition-all duration-200',
+                'text-[11px] font-bold tracking-[0.12em] sm:tracking-[0.16em] uppercase px-2.5 sm:px-4 py-[7px] border transition-colors duration-200',
                 pathname === '/admin'
                   ? 'border-[var(--gold)] text-[var(--pitch-dark)] bg-[var(--gold)]'
                   : 'border-[var(--gold)]/40 text-[var(--gold)] hover:border-[var(--gold)]',
               ].join(' ')}
             >
-              <span className="pointer-events-none absolute right-0 top-0 h-full w-[45%] translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to right, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 top-0 h-full w-[45%] -translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to left, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 top-0 w-full h-[65%] -translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to top, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="pointer-events-none absolute left-0 bottom-0 w-full h-[65%] translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to bottom, transparent, rgba(201,168,76,0.45))' }} />
-              <span className="relative">+ Match</span>
+              <span className="sm:hidden">Admin</span>
+              <span className="hidden sm:inline">+ Match</span>
             </Link>
+          )}
+
+          {isLoggedIn ? (
+            <span className="flex items-center gap-3">
+              <span
+                className="hidden md:inline font-scoreboard text-[13px] tracking-[0.12em] text-[var(--gold)] max-w-[160px] truncate"
+                title={email ?? undefined}
+              >
+                {displayName ?? email}
+              </span>
               <button
                 onClick={logout}
-                className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--pitch-soft)] hover:text-white transition-colors"
+                className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--pitch-soft)] hover:text-white transition-colors py-3"
                 title={email ? `Logged in as ${email}` : undefined}
               >
                 Log out
               </button>
-            </>
+            </span>
           ) : (
             <Link to="/login" className={navClass(pathname === '/login')}>
-              Organiser
+              Log in
             </Link>
           )}
 

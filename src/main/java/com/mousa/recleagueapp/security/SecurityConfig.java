@@ -23,10 +23,12 @@ import java.util.Map;
  *
  * Reading is public: anyone in the league can see matches, signups and stats. Players can
  * sign themselves up without an account, and withdraw with the token their signup returned
- * (checked in MatchSignupService). Everything else — creating and editing matches, players
- * and stats, scanning scorecards, making teams, changing spots — needs an organizer login.
+ * (checked in MatchSignupService). Anyone signed in can join the league with its invite
+ * code. Everything else — creating and editing matches, players and stats, scanning
+ * scorecards, making teams, changing spots, managing members — needs an organizer
+ * (a league ADMIN, see {@link LeagueAuthenticationConverter}).
  *
- * Organizers log in with Supabase Auth and send its access token as a bearer token
+ * Users log in with Supabase Auth and send its access token as a bearer token
  * (verified in {@link SupabaseJwt}). Stateless: no cookies or sessions, so there's nothing
  * for a cross-site request to ride on and CSRF protection isn't needed.
  */
@@ -34,10 +36,12 @@ import java.util.Map;
 public class SecurityConfig {
 
     public static final String ORGANIZER = "ORGANIZER";
+    public static final String MEMBER = "MEMBER";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
                                             RateLimitFilter rateLimitFilter,
+                                            LeagueAuthenticationConverter leagueRoles,
                                             ObjectMapper objectMapper) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
@@ -53,9 +57,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/matches/*/signups").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/matches/*/signups/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
+                .requestMatchers(HttpMethod.GET, "/league").permitAll()
+                .requestMatchers(HttpMethod.POST, "/league/join").authenticated()
                 .anyRequest().hasRole(ORGANIZER))
             .oauth2ResourceServer(o -> o
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(SupabaseJwt.authenticationConverter()))
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(leagueRoles))
                 .authenticationEntryPoint((req, res, e) ->
                         writeError(res, objectMapper, HttpServletResponse.SC_UNAUTHORIZED,
                                 "Log in as an organiser to do that.")))
