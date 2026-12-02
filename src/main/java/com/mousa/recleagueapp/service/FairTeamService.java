@@ -4,6 +4,7 @@ import com.mousa.recleagueapp.dto.FairTeamResult;
 import com.mousa.recleagueapp.model.MatchPlayerStats;
 import com.mousa.recleagueapp.model.Player;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
+import com.mousa.recleagueapp.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,9 +18,41 @@ import java.util.Set;
 @Service
 public class FairTeamService {
     private final MatchPlayerStatsRepository matchPlayerStatsRepository;
+    private final PlayerRepository playerRepository;
 
-    public FairTeamService(MatchPlayerStatsRepository matchPlayerStatsRepository) {
+    public FairTeamService(MatchPlayerStatsRepository matchPlayerStatsRepository,
+                           PlayerRepository playerRepository) {
         this.matchPlayerStatsRepository = matchPlayerStatsRepository;
+        this.playerRepository = playerRepository;
+    }
+
+    /**
+     * Generate fair teams from a list of player IDs (e.g. from match signups).
+     * Uses each player's full historical stats to compute strength.
+     */
+    public FairTeamResult generateFairTeamsFromPlayerIds(List<Integer> playerIds) {
+        if (playerIds == null || playerIds.isEmpty()) {
+            return new FairTeamResult(List.of(), List.of(), 0, 0);
+        }
+
+        List<Player> roster = playerRepository.findAllById(playerIds);
+        if (roster.size() <= 1) {
+            return new FairTeamResult(roster, List.of(), 1.0, 0.0);
+        }
+
+        List<MatchPlayerStats> historical = matchPlayerStatsRepository.findByPlayerIdIn(playerIds);
+        Map<Integer, PlayerSignals> signalsByPlayerId = computeSignals(historical);
+        List<PlayerCandidate> candidates = buildCandidates(roster, signalsByPlayerId);
+
+        int n = candidates.size();
+        int aSmall = n / 2;
+        int aLarge = n - aSmall;
+
+        BestSplit best1 = findBestSplit(candidates, aSmall);
+        BestSplit best2 = (aSmall == aLarge) ? best1 : findBestSplit(candidates, aLarge);
+
+        BestSplit best = best1.objective <= best2.objective ? best1 : best2;
+        return new FairTeamResult(best.teamA, best.teamB, best.teamAStrength, best.teamBStrength);
     }
 
     public FairTeamResult generateFairTeams(Long matchId) {

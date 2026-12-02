@@ -4,6 +4,7 @@ import com.mousa.recleagueapp.dto.FairTeamResult;
 import com.mousa.recleagueapp.model.MatchPlayerStats;
 import com.mousa.recleagueapp.model.Player;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
+import com.mousa.recleagueapp.repository.PlayerRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,14 +24,15 @@ class FairTeamServiceTest {
     @Test
     void generateFairTeams_balancesOverallAndRoleMix() {
         MatchPlayerStatsRepository repo = mock(MatchPlayerStatsRepository.class);
-        FairTeamService service = new FairTeamService(repo);
+        PlayerRepository playerRepo = mock(PlayerRepository.class);
+        FairTeamService service = new FairTeamService(repo, playerRepo);
 
         // 8-player roster for match 100.
         long matchId = 100L;
         List<Player> roster = new ArrayList<>();
         for (int i = 1; i <= 8; i++) {
             Player p = new Player("P" + i);
-            p.SetId(i);
+            p.setId(i);
             roster.add(p);
         }
 

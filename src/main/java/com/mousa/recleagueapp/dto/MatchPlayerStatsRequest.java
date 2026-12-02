@@ -1,7 +1,7 @@
 package com.mousa.recleagueapp.dto;
 
 public class MatchPlayerStatsRequest {
-    private Long playerId;
+    private Integer playerId;
     private Long matchId;
     private String teamName;
     private Integer runs;
@@ -10,8 +10,8 @@ public class MatchPlayerStatsRequest {
     private Double oversBowled;
     private Integer contributions;
 
-    public Long getPlayerId() { return playerId; }
-    public void setPlayerId(Long playerId) { this.playerId = playerId; }
+    public Integer getPlayerId() { return playerId; }
+    public void setPlayerId(Integer playerId) { this.playerId = playerId; }
 
     public Long getMatchId() { return matchId; }
     public void setMatchId(Long matchId) { this.matchId = matchId; }
