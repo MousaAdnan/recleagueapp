@@ -8,7 +8,11 @@ import { Button, Notice, TextField } from '../components/ui';
 
 /** Only lets the app navigate to its own pages after login, never to another site. */
 function safeNext(next: string | null): string | null {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : null;
+  // Browsers drop tabs/newlines and treat "\\" like "/" in URLs, so "/\t/evil.com" and
+  // "/\\evil.com" would become another site. Refuse anything with them.
+  // eslint-disable-next-line no-control-regex
+  if (!next || !next.startsWith('/') || /[\u0000-\u001f\\]/.test(next) || next.startsWith('//')) return null;
+  return next;
 }
 
 type Mode = 'login' | 'signup';

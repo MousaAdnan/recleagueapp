@@ -7,6 +7,7 @@ import com.mousa.recleagueapp.model.AuditEventType;
 import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.service.FairTeamService;
 import com.mousa.recleagueapp.service.MatchSignupService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,7 +28,7 @@ public class FairTeamController {
     }
 
     @PostMapping("/fair-teams/generate")
-    public ResponseEntity<FairTeamResult> generate(@RequestBody FairTeamRequest req) {
+    public ResponseEntity<FairTeamResult> generate(@Valid @RequestBody FairTeamRequest req) {
         if (req.getPlayerIds() == null || req.getPlayerIds().size() < 2) {
             return ResponseEntity.badRequest().build();
         }
