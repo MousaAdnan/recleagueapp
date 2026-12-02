@@ -36,12 +36,14 @@ class SecurityRulesTest {
     @Autowired PlayerRepository players;
     @Autowired MatchSignupRepository signups;
     @Autowired MatchPlayerStatsRepository stats;
+    @Autowired MatchTeamAssignmentRepository teamSheets;
 
     Match match;
     Player player;
 
     @BeforeEach
     void setUp() {
+        teamSheets.deleteAll();
         signups.deleteAll();
         stats.deleteAll();
         matches.deleteAll();
@@ -86,6 +88,40 @@ class SecurityRulesTest {
         mvc.perform(post("/players").with(organizer()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
                 .andExpect(status().isOk());
         mvc.perform(delete("/matches/{id}", match.getId()).with(organizer())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void publishedTeamsAreReadByAnyoneAndWrittenByOrganizers() throws Exception {
+        Player other = players.save(new Player("Bilal"));
+        mvc.perform(post("/matches/{id}/signups", match.getId())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"playerId\":" + player.getId() + "}"));
+        mvc.perform(post("/matches/{id}/signups", match.getId())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"playerId\":" + other.getId() + "}"));
+        String sheet = "{\"teamA\":[" + player.getId() + "],\"teamB\":[" + other.getId() + "]}";
+
+        mvc.perform(get("/matches/{id}/teams", match.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamA").isEmpty());
+
+        mvc.perform(put("/matches/{id}/teams", match.getId()).contentType(MediaType.APPLICATION_JSON).content(sheet))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/matches/{id}/teams", match.getId())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content(sheet))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/matches/{id}/teams", match.getId())).andExpect(status().isUnauthorized());
+
+        mvc.perform(put("/matches/{id}/teams", match.getId()).with(organizer())
+                        .contentType(MediaType.APPLICATION_JSON).content(sheet))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamA[0].name").value("Ali"));
+        mvc.perform(get("/matches/{id}/teams", match.getId()))
+                .andExpect(jsonPath("$.teamB[0].name").value("Bilal"));
+        mvc.perform(put("/matches/{id}/teams", match.getId()).with(organizer())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"teamA\":[],\"teamB\":null}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/matches/{id}/teams", match.getId()).with(organizer()))
+                .andExpect(status().isNoContent());
     }
 
     @Test

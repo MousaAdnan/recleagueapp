@@ -6,6 +6,7 @@ import com.mousa.recleagueapp.model.Match;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
 import com.mousa.recleagueapp.repository.MatchRepository;
 import com.mousa.recleagueapp.repository.MatchSignupRepository;
+import com.mousa.recleagueapp.repository.MatchTeamAssignmentRepository;
 import com.mousa.recleagueapp.service.AuditService;
 import com.mousa.recleagueapp.service.MatchSignupService;
 import jakarta.validation.Valid;
@@ -21,13 +22,16 @@ public class MatchController {
     private final MatchPlayerStatsRepository statsRepository;
     private final MatchSignupRepository signupRepository;
     private final MatchSignupService signupService;
+    private final MatchTeamAssignmentRepository teamRepository;
     private final AuditService audit;
 
     public MatchController(MatchRepository matchRepository,
                            MatchPlayerStatsRepository statsRepository,
                            MatchSignupRepository signupRepository,
                            MatchSignupService signupService,
+                           MatchTeamAssignmentRepository teamRepository,
                            AuditService audit) {
+        this.teamRepository = teamRepository;
         this.audit = audit;
         this.matchRepository = matchRepository;
         this.statsRepository = statsRepository;
@@ -77,6 +81,7 @@ public class MatchController {
         if (!matchRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        teamRepository.deleteByMatchId(id);
         signupRepository.deleteByMatchId(id);
         statsRepository.deleteAll(statsRepository.findByMatchId(id));
         matchRepository.deleteById(id);
