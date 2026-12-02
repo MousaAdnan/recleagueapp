@@ -22,7 +22,7 @@ public class PlayerController {
 
     @PostMapping("/players")
     public Player createPlayer(@Valid @RequestBody Player player) {
-        player.SetId(null); // prevent client-supplied ID overwriting existing records
+        player.setId(null); // prevent client-supplied ID overwriting existing records
         return playerRepository.save(player);
     }
 }

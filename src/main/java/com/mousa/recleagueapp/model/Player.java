@@ -34,7 +34,7 @@ public class Player
         return name;
     }
 
-    public void SetId(Integer id){
+    public void setId(Integer id){
         this.id = id;
     }
 
