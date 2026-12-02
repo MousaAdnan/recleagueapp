@@ -26,14 +26,14 @@ export default function CricketBatBg() {
         <g transform="translate(-100, -150) rotate(-40)">
 
           {/* Base silhouette */}
-          <path fill="#0C2A17" opacity="0.065" d={BAT_PATH} />
+          <path style={{ fill: 'var(--pitch-dark)' }} opacity="0.065" d={BAT_PATH} />
 
           {/* Edge shadow on bottom/lower side only */}
-          <rect x="-180" y="0" width="42" height="1420" fill="#0C2A17" opacity="0.04" clipPath="url(#bat-clip)" />
+          <rect x="-180" y="0" width="42" height="1420" style={{ fill: 'var(--pitch-dark)' }} opacity="0.04" clipPath="url(#bat-clip)" />
 
           {/* Handle grip wrap lines (y=120–350) */}
           <g clipPath="url(#bat-clip)">
-            <g clipPath="url(#handle-clip)" stroke="#0C2A17" strokeWidth="5" opacity="0.05">
+            <g clipPath="url(#handle-clip)" style={{ stroke: 'var(--pitch-dark)' }} strokeWidth="5" opacity="0.05">
               {gripLines}
             </g>
           </g>

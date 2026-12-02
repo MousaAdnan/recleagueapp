@@ -46,18 +46,18 @@ function TypeCard({
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="flex-1 text-left p-6 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
+      className="flex-1 text-left p-6 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--orange)]"
       style={{
-        border: `1px solid ${hover ? '#C9A84C' : '#E8DFD0'}`,
-        borderBottom: `3px solid ${hover ? '#C9A84C' : '#1a1208'}`,
-        background: hover ? '#FDFAF4' : 'white',
+        border: `1px solid ${hover ? 'var(--gold)' : 'var(--border)'}`,
+        borderBottom: `3px solid ${hover ? 'var(--gold)' : 'var(--text-dark)'}`,
+        background: hover ? 'var(--cream)' : 'white',
       }}
     >
-      <div className="text-3xl mb-3">{icon}</div>
-      <p className="font-scoreboard text-[15px] tracking-[0.15em] mb-1" style={{ color: '#1a1208' }}>
+      <p className="font-scoreboard text-[28px] leading-none mb-3" style={{ color: 'var(--gold)' }}>{icon}</p>
+      <p className="font-scoreboard text-[15px] tracking-[0.15em] mb-1" style={{ color: 'var(--text-dark)' }}>
         {title}
       </p>
-      <p className="text-sm" style={{ color: '#A08060' }}>
+      <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
         {subtitle}
       </p>
     </button>
@@ -197,28 +197,28 @@ export default function AdminPage() {
   if (matchType === null) {
     return (
       <main className="page-enter max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-16">
-        <div className="border-b-2 border-[#1a1208] pb-3 mb-8">
-          <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: '#C9A84C' }}>
+        <div className="border-b-2 border-[var(--text-dark)] pb-3 mb-8">
+          <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: 'var(--gold)' }}>
             Organiser
           </p>
-          <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
+          <h1 className="font-display font-bold text-[32px] leading-tight text-[var(--text-dark)]">
             Add Match
           </h1>
         </div>
 
-        <p className="text-sm mb-6" style={{ color: '#7A6A50' }}>
+        <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
           What are you adding?
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4">
           <TypeCard
-            icon="📅"
+            icon="Fixture"
             title="Upcoming Match"
             subtitle="Schedule a future match so players can sign up."
             onClick={() => setMatchType('upcoming')}
           />
           <TypeCard
-            icon="📋"
+            icon="Result"
             title="Past Match"
             subtitle="Log results and player stats from a match that's been played."
             onClick={() => setMatchType('past')}
@@ -236,20 +236,20 @@ export default function AdminPage() {
   return (
     <main className="page-enter max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-16">
 
-      <div className="border-b-2 border-[#1a1208] pb-3 mb-8">
-        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: '#C9A84C' }}>
+      <div className="border-b-2 border-[var(--text-dark)] pb-3 mb-8">
+        <p className="font-scoreboard text-[11px] tracking-[0.3em] mb-0.5" style={{ color: 'var(--gold)' }}>
           Organiser · {matchType === 'upcoming' ? 'Upcoming Match' : 'Past Match'}
         </p>
         <div className="flex items-center gap-4">
-          <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
+          <h1 className="font-display font-bold text-[32px] leading-tight text-[var(--text-dark)]">
             Add Match
           </h1>
           <button
             onClick={() => { setMatchType(null); setStep('match'); setError(null); }}
             className="text-[11px] font-semibold transition-colors"
-            style={{ color: '#A08060' }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#A08060')}
+            style={{ color: 'var(--text-muted)' }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--orange)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
           >
             ← Change
           </button>
@@ -257,7 +257,7 @@ export default function AdminPage() {
       </div>
 
       {/* Step indicator */}
-      <div className="flex gap-0 mb-8" style={{ border: '1px solid #E8DFD0' }}>
+      <div className="flex gap-0 mb-8" style={{ border: '1px solid var(--border)' }}>
         {STEPS.map((s, i) => {
           const active   = step === s.key;
           const complete = i < currentStepIdx;
@@ -266,19 +266,19 @@ export default function AdminPage() {
               key={s.key}
               className="flex-1 px-4 py-3 text-center"
               style={{
-                borderRight: i < STEPS.length - 1 ? '1px solid #E8DFD0' : 'none',
-                background: active ? '#0C2A17' : complete ? '#F5EFE0' : 'white',
+                borderRight: i < STEPS.length - 1 ? '1px solid var(--border)' : 'none',
+                background: active ? 'var(--pitch-dark)' : complete ? 'var(--cream-2)' : 'white',
               }}
             >
               <p
                 className="font-scoreboard text-[22px] leading-none"
-                style={{ color: active ? '#C9A84C' : complete ? '#A08060' : '#D0C0A0' }}
+                style={{ color: active ? 'var(--gold)' : complete ? 'var(--text-muted)' : 'var(--text-ghost)' }}
               >
                 {s.num}
               </p>
               <p
                 className="font-scoreboard text-[10px] tracking-[0.2em] mt-0.5"
-                style={{ color: active ? 'rgba(201,168,76,0.6)' : complete ? '#A08060' : '#C8B090' }}
+                style={{ color: active ? 'rgba(201,168,76,0.6)' : complete ? 'var(--text-muted)' : 'var(--text-ghost)' }}
               >
                 {s.label}
               </p>
@@ -290,7 +290,7 @@ export default function AdminPage() {
       {error && (
         <div
           className="px-4 py-3 text-sm mb-5"
-          style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}
+          style={{ border: '1px solid var(--error-rule)', background: 'var(--error-bg)', color: 'var(--error-ink)' }}
         >
           {error}
         </div>
@@ -327,7 +327,7 @@ export default function AdminPage() {
                   className="field-input"
                 />
               </FieldGroup>
-              <p className="text-[12px] self-end pb-2" style={{ color: '#A08060' }}>
+              <p className="text-[12px] self-end pb-2" style={{ color: 'var(--text-muted)' }}>
                 Signups past this go on a waitlist and move up automatically when someone drops out.
               </p>
             </div>
@@ -357,20 +357,20 @@ export default function AdminPage() {
       {/* ── Step 2: Player Stats ────────────────────────────── */}
       {step === 'stats' && createdMatch && (
         <div>
-          <p className="text-sm mb-4" style={{ color: '#7A6A50' }}>
+          <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
             Add a row for each player who played — leave fields blank if not applicable.
           </p>
 
           {rows.length > 0 && (
-            <div className="mb-4 overflow-x-auto" style={{ border: '1px solid #E8DFD0' }}>
+            <div className="mb-4 overflow-x-auto" style={{ border: '1px solid var(--border)' }}>
               <table className="w-full text-sm">
                 <thead>
-                  <tr style={{ background: '#FDFAF4', borderBottom: '1px solid #E8DFD0' }}>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
                     {['Player', 'Team', 'Runs', 'RC', 'Wkts', 'Overs', 'Pts', ''].map((h) => (
                       <th
                         key={h}
                         className="px-3 py-2 text-left font-scoreboard text-[11px] tracking-[0.2em]"
-                        style={{ color: '#A08060' }}
+                        style={{ color: 'var(--text-muted)' }}
                       >
                         {h}
                       </th>
@@ -379,7 +379,7 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {rows.map((row, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid #F0E8D8' }}>
+                    <tr key={i} style={{ borderBottom: '1px solid var(--cream-3)' }}>
                       <td className="px-2 py-2">
                         <PlayerCombobox
                           players={players}
@@ -393,8 +393,8 @@ export default function AdminPage() {
                           value={row.teamName}
                           onChange={(e) => updateRow(i, 'teamName', e.target.value)}
                           placeholder="Team A"
-                          className="w-24 border px-2 py-1 text-sm focus:outline-none focus:border-[#FF4E00]"
-                          style={{ borderColor: '#E8DFD0' }}
+                          className="w-24 border px-2 py-1 text-sm focus:border-[var(--orange)]"
+                          style={{ borderColor: 'var(--border)' }}
                         />
                       </td>
                       {(['runs', 'runsConceded', 'wickets', 'oversBowled', 'contributions'] as (keyof StatRow)[]).map((f) => (
@@ -405,8 +405,8 @@ export default function AdminPage() {
                             step={f === 'oversBowled' ? '0.1' : '1'}
                             value={row[f] as string}
                             onChange={(e) => updateRow(i, f, e.target.value)}
-                            className="w-14 border px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:border-[#FF4E00] appearance-none"
-                            style={{ borderColor: '#E8DFD0', MozAppearance: 'textfield' } as React.CSSProperties}
+                            className="w-14 border px-2 py-1 text-sm text-right tabular-nums focus:border-[var(--orange)] appearance-none"
+                            style={{ borderColor: 'var(--border)', MozAppearance: 'textfield' } as React.CSSProperties}
                           />
                         </td>
                       ))}
@@ -414,9 +414,9 @@ export default function AdminPage() {
                         <button
                           onClick={() => removeRow(i)}
                           className="text-[11px] font-bold transition-colors"
-                          style={{ color: '#A08060' }}
-                          onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-                          onMouseLeave={(e) => (e.currentTarget.style.color = '#A08060')}
+                          style={{ color: 'var(--text-muted)' }}
+                          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--ball-red)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                         >
                           ✕
                         </button>
@@ -442,7 +442,7 @@ export default function AdminPage() {
       {/* ── Step 3: Result & MOM ────────────────────────────── */}
       {step === 'result' && createdMatch && (
         <div className="space-y-4">
-          <p className="text-sm" style={{ color: '#7A6A50' }}>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
             Stats saved. Optionally record the result and Man of the Match.
           </p>
           <FieldGroup label="Winner (optional)">
@@ -455,10 +455,10 @@ export default function AdminPage() {
                   className="flex-1 px-4 py-2 text-sm font-semibold transition-colors duration-150"
                   style={{
                     border: '1px solid',
-                    borderColor:   winner === name ? '#FF4E00' : '#E8DFD0',
-                    borderBottom: `2px solid ${winner === name ? '#FF4E00' : '#1a1208'}`,
+                    borderColor:   winner === name ? 'var(--orange)' : 'var(--border)',
+                    borderBottom: `2px solid ${winner === name ? 'var(--orange)' : 'var(--text-dark)'}`,
                     background:    winner === name ? 'rgba(255,78,0,0.06)' : 'white',
-                    color:         winner === name ? '#FF4E00' : '#1a1208',
+                    color:         winner === name ? 'var(--orange)' : 'var(--text-dark)',
                   }}
                 >
                   {name}
