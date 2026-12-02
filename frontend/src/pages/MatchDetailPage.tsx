@@ -4,6 +4,8 @@ import CricketBatBg from '../components/CricketBatBg';
 import PlayerCombobox from '../components/PlayerCombobox';
 import ScorecardScanner from '../components/ScorecardScanner';
 import { useAuth } from '../auth/useAuth';
+import ShareButtons from '../components/ShareButtons';
+import { signupMessage, teamsMessage } from '../share';
 import { getSignupToken } from '../auth/session';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
@@ -378,6 +380,12 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
         )}
       </div>
 
+      {signups.length > 0 && (
+        <div className="px-5 py-2.5" style={{ borderTop: '1px solid #F0E8D8', background: '#FAFAF7' }}>
+          <ShareButtons text={signupMessage(match, signups, `${window.location.origin}/match/${match.id}`)} />
+        </div>
+      )}
+
       {notice && (
         <p className="px-5 pb-3 text-[12px] font-semibold" style={{ color: '#1B5E3B', background: '#FAFAF7' }}>{notice}</p>
       )}
@@ -391,6 +399,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
 // ── Fair Teams Panel ──────────────────────────────────────────────────────────
 
 interface FairTeamsPanelProps {
+  match: Match;
   matchId: number;
   confirmedCount: number;
   waitlistCount: number;
@@ -406,7 +415,7 @@ function balanceLabel(a: number, b: number): { text: string; color: string } {
 }
 
 /** Remounted (via `key`) whenever the confirmed list changes, so stale teams never show. */
-function FairTeamsPanel({ matchId, confirmedCount, waitlistCount }: FairTeamsPanelProps) {
+function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairTeamsPanelProps) {
   const [result,     setResult]     = useState<FairTeamResult | null>(null);
   const [generating, setGenerating] = useState(false);
   const [error,      setError]      = useState<string | null>(null);
@@ -471,6 +480,11 @@ function FairTeamsPanel({ matchId, confirmedCount, waitlistCount }: FairTeamsPan
         </button>
         {error && (
           <p className="mt-3 text-sm" style={{ color: '#EF4444' }}>{error}</p>
+        )}
+        {result && (
+          <div className="mt-3">
+            <ShareButtons text={teamsMessage(match, result)} label="Copy teams" />
+          </div>
         )}
       </div>
 
@@ -819,6 +833,7 @@ export default function MatchDetailPage() {
             />
             {isOrganizer && <FairTeamsPanel
               key={confirmedSignups.map((s) => s.player.id).join(',')}
+              match={match}
               matchId={matchId}
               confirmedCount={confirmedSignups.length}
               waitlistCount={waitlistCount}

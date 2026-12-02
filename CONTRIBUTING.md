@@ -20,7 +20,7 @@ CI (`.github/workflows/ci.yml`) runs on every PR:
 | Job | What it checks |
 |---|---|
 | Backend tests | `./mvnw verify`, with Testcontainers running a real Postgres |
-| Frontend lint and build | `npm ci && npm run lint && npm run build` |
+| Frontend lint, test and build | `npm ci && npm run lint && npm test && npm run build` |
 | Docker images build | Both Dockerfiles still build (needs the two jobs above to pass) |
 
 ## Protecting `main`
@@ -35,7 +35,7 @@ gh api -X PUT repos/MousaAdnan/recleagueapp/branches/main/protection \
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["Backend tests", "Frontend lint and build", "Docker images build"]
+    "contexts": ["Backend tests", "Frontend lint, test and build", "Docker images build"]
   },
   "enforce_admins": false,
   "required_pull_request_reviews": { "required_approving_review_count": 0 },
