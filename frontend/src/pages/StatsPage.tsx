@@ -38,7 +38,7 @@ function useCountUp(target: number, enabled: boolean, duration = 900) {
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!enabled || target === 0) { setValue(target); return; }
+    if (!enabled || target === 0) return;
     const start = performance.now();
     function tick(now: number) {
       const t = Math.min((now - start) / duration, 1);
@@ -50,7 +50,8 @@ function useCountUp(target: number, enabled: boolean, duration = 900) {
     return () => { if (raf.current) cancelAnimationFrame(raf.current); };
   }, [target, enabled, duration]);
 
-  return value;
+  // Nothing to animate: show the number as-is rather than setting state in the effect.
+  return enabled && target !== 0 ? value : target;
 }
 
 interface LeaderCardProps {
