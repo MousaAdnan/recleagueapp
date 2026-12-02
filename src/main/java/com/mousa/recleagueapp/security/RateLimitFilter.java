@@ -18,9 +18,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Per-IP limits on the two endpoints anyone can hit without logging in and that are worth
- * abusing: password guessing on login, and spamming signups. Fixed windows kept in memory,
- * which is enough for one instance; a second instance would need a shared store.
+ * Per-IP request limits, fixed windows kept in memory (enough for one instance; a second
+ * instance would need a shared store such as Redis).
+ *
+ * - every request: a generous ceiling that only a script would hit
+ * - public signups: anyone can sign up without an account, so cap spam
+ * - scorecard scans: each one is a paid Cloud Vision call, so cap it even for organizers
+ *
+ * Login attempts are limited by Supabase Auth itself.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -39,31 +44,33 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     public RateLimitFilter(@Value("${app.rate-limit.enabled:true}") boolean enabled,
-                           @Value("${app.rate-limit.login-per-5min:10}") int loginLimit,
+                           @Value("${app.rate-limit.requests-per-minute:300}") int requestLimit,
                            @Value("${app.rate-limit.signups-per-10min:30}") int signupLimit,
+                           @Value("${app.rate-limit.scans-per-hour:30}") int scanLimit,
                            Clock clock,
                            ObjectMapper objectMapper) {
         this.enabled = enabled;
         this.clock = clock;
         this.objectMapper = objectMapper;
         this.rules = List.of(
-                new Rule("login", "POST", "/auth/login", loginLimit, Duration.ofMinutes(5)),
-                new Rule("signup", "POST", "/matches/*/signups", signupLimit, Duration.ofMinutes(10)));
+                new Rule("all", null, "/**", requestLimit, Duration.ofMinutes(1)),
+                new Rule("signup", "POST", "/matches/*/signups", signupLimit, Duration.ofMinutes(10)),
+                new Rule("scan", "POST", "/scorecards/parse", scanLimit, Duration.ofHours(1)));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         if (enabled) {
+            // Every matching rule counts the request; the first one over its limit rejects it.
             for (Rule rule : rules) {
-                if (rule.method().equals(req.getMethod()) && PATHS.match(rule.pattern(), req.getServletPath())) {
-                    if (!allow(rule, req.getRemoteAddr())) {
-                        res.setHeader("Retry-After", String.valueOf(rule.window().toSeconds()));
-                        SecurityConfig.writeError(res, objectMapper, 429,
-                                "Too many attempts — wait a few minutes and try again.");
-                        return;
-                    }
-                    break;
+                boolean methodMatches = rule.method() == null || rule.method().equals(req.getMethod());
+                if (methodMatches && PATHS.match(rule.pattern(), req.getServletPath())
+                        && !allow(rule, req.getRemoteAddr())) {
+                    res.setHeader("Retry-After", String.valueOf(rule.window().toSeconds()));
+                    SecurityConfig.writeError(res, objectMapper, 429,
+                            "Too many requests — wait a few minutes and try again.");
+                    return;
                 }
             }
         }

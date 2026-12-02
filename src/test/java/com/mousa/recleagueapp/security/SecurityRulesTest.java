@@ -96,6 +96,24 @@ class SecurityRulesTest {
     }
 
     @Test
+    void signedInUsersCanAskWhoTheyAre() throws Exception {
+        mvc.perform(get("/auth/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/auth/me").with(org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.jwt().jwt(j -> j.claim("email", "a@b.c"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("a@b.c"))
+                .andExpect(jsonPath("$.organizer").value(false));
+    }
+
+    @Test
+    void outOfRangeStatsAreRejected() throws Exception {
+        mvc.perform(post("/match_player_stats").with(organizer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":" + player.getId() + ",\"matchId\":" + match.getId() + ",\"runs\":-5}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Runs can't be negative"));
+    }
+
+    @Test
     void aTokenWithoutTheOrganizerRoleIsForbidden() throws Exception {
         mvc.perform(post("/players")
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt())

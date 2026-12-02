@@ -62,3 +62,38 @@ A running log of changes made purely for security reasons.
 ### Secrets
 - **Files:** `application-prod.properties`, `application.properties.example`
 - **Change:** `JWT_SECRET` (min 32 bytes) is required in the prod profile, and startup fails without it. The first organizer comes from `ADMIN_USERNAME` / `ADMIN_PASSWORD` on first boot, and an existing password is never reset that way.
+
+---
+
+## 2026-10-05 (later): Supabase Auth and more hardening
+
+### Organizer login moved to Supabase Auth
+- **Files:** `security/SupabaseJwt.java`, `security/SecurityConfig.java`, `V5__supabase_auth.sql`, `frontend/src/lib/supabase.ts`, `frontend/src/auth/*`
+- **Change:** Replaced the app's own username/password accounts with Supabase Auth (free tier). The frontend signs in with `supabase-js`; the API verifies each access token against the project's published signing keys (JWKS, ES256/RS256; legacy HS256 secret optional) and checks issuer, audience (`authenticated`) and expiry. The local `app_users` table is dropped. Password storage, reset, MFA and brute-force protection are now Supabase's job.
+- **Authorization:** Organizer rights come only from `app_metadata.role = "organizer"`, which only the service role can set. `user_metadata` is ignored on purpose, because users can edit it themselves.
+- **Failure mode:** A token that can't be verified, even when the signing keys are unreachable, gets a 401 and never a 500. Without `SUPABASE_URL` every token is rejected and public features still work. The prod profile refuses to start without it.
+
+### Rate limiting widened
+- **File:** `security/RateLimitFilter.java`
+- **Change:** Per-IP limits are now 300 requests/min overall, 30 public signups per 10 min, and 30 scorecard scans per hour (each scan is a paid Vision API call). Login throttling is Supabase's.
+
+### Input validation on stats
+- **Files:** `dto/MatchPlayerStatsRequest.java`, `dto/BulkStatsRequest.java`
+- **Change:** Bounds on runs, wickets, overs, points and team name. A bulk save is capped at 60 rows and validates every row.
+
+### Error responses
+- **File:** `application-prod.properties`
+- **Change:** Prod never includes stack traces, exception messages or binding errors in error bodies.
+
+### Browser security headers
+- **Files:** `frontend/security-headers.conf`, `frontend/nginx.conf`
+- **Change:** Content-Security-Policy (scripts from self only; connections to self and Supabase only; no framing; no plugins), Permissions-Policy, COOP, plus the existing nosniff/DENY/Referrer-Policy. They now come from one include used in every location, which fixes nginx dropping them on `/` and `/assets/`. `server_tokens off`.
+
+### Dependency and secret scanning
+- **Files:** `.github/workflows/security.yml`, `frontend/package.json`
+- **Change:** CodeQL (security-extended, Java and TypeScript), gitleaks secret scanning on full history, and `npm audit --audit-level=high` on PRs and weekly. The first audit flagged react-router 7.13 (GHSA-wrjc-x8rr-h8h6 open redirect, plus others). Upgraded to 7.18.4.
+
+### Image decompression bombs
+- **File:** `service/ImageScaler.java`
+- **Change:** Scorecard uploads have their pixel dimensions read from the header before decoding. Anything over 60 MP is refused.
+- **Risk mitigated:** A tiny file that declares huge dimensions making the server allocate gigabytes and fall over.
