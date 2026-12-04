@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import CricketBatBg from '../components/CricketBatBg';
 import PlayerCombobox from '../components/PlayerCombobox';
 import ScorecardScanner from '../components/ScorecardScanner';
+import { useAuth } from '../auth/useAuth';
+import { getSignupToken } from '../auth/session';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
 import { formatTime, formatOvers, isUpcoming } from '../utils';
@@ -105,6 +107,7 @@ interface SignupPanelProps {
   onSignupsChange: (signups: MatchSignup[]) => void;
   onPlayersChange: (players: Player[]) => void;
   onMatchChange: (match: Match) => void;
+  isOrganizer: boolean;
 }
 
 function SignupRow({
@@ -118,7 +121,8 @@ function SignupRow({
   label: string;
   labelColor: string;
   removing: boolean;
-  onRemove: () => void;
+  /** Absent when this viewer can't remove the signup. */
+  onRemove?: () => void;
 }) {
   return (
     <li
@@ -147,22 +151,24 @@ function SignupRow({
           </span>
         )}
       </div>
-      <button
-        onClick={onRemove}
-        disabled={removing}
-        className="text-[11px] font-bold transition-colors px-2 py-1"
-        style={{ color: '#C8B090' }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
-        aria-label={`Remove ${signup.player.name}`}
-      >
-        {removing ? '…' : '✕'}
-      </button>
+      {onRemove && (
+        <button
+          onClick={onRemove}
+          disabled={removing}
+          className="text-[11px] font-bold transition-colors px-2 py-1"
+          style={{ color: '#C8B090' }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = '#C8B090')}
+          aria-label={`Remove ${signup.player.name}`}
+        >
+          {removing ? '…' : '✕'}
+        </button>
+      )}
     </li>
   );
 }
 
-function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange, onMatchChange }: SignupPanelProps) {
+function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange, onMatchChange, isOrganizer }: SignupPanelProps) {
   const [selectedPlayerId, setSelectedPlayerId] = useState(0);
   const [adding, setAdding]     = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
@@ -177,6 +183,13 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
 
   const signedUpIds      = new Set(signups.map((s) => s.player.id));
   const availablePlayers = players.filter((p) => !signedUpIds.has(p.id));
+
+  // Organisers can remove anyone; players can withdraw signups made from this browser.
+  function removeHandler(playerId: number) {
+    return isOrganizer || getSignupToken(match.id, playerId)
+      ? () => handleRemove(playerId)
+      : undefined;
+  }
 
   async function refresh() {
     onSignupsChange(await fetchSignups(match.id));
@@ -269,7 +282,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
               label={String(i + 1)}
               labelColor="#C9A84C"
               removing={removing === signup.player.id}
-              onRemove={() => handleRemove(signup.player.id)}
+              onRemove={removeHandler(signup.player.id)}
             />
           ))}
         </ul>
@@ -296,7 +309,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
                 label={`W${signup.waitlistPosition}`}
                 labelColor="#FF4E00"
                 removing={removing === signup.player.id}
-                onRemove={() => handleRemove(signup.player.id)}
+                onRemove={removeHandler(signup.player.id)}
               />
             ))}
           </ul>
@@ -318,6 +331,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
             onPlayersChange([...players, p]);
             setSelectedPlayerId(p.id);
           }}
+          allowCreate={isOrganizer}
         />
         <button
           onClick={handleAdd}
@@ -328,6 +342,13 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
           {adding ? 'Adding…' : isFull ? '+ Join Waitlist' : '+ Sign Up'}
         </button>
 
+        {!isOrganizer && (
+          <span className="text-[11px]" style={{ color: '#A08060' }}>
+            Not on the list? Ask an organiser to add you.
+          </span>
+        )}
+
+        {isOrganizer && (
         <div className="flex items-center gap-1.5 ml-auto" title="Confirmed spots for this match">
           <span className="font-scoreboard text-[11px] tracking-[0.2em]" style={{ color: '#A08060' }}>
             Spots
@@ -354,6 +375,7 @@ function SignupPanel({ match, signups, players, onSignupsChange, onPlayersChange
             +
           </button>
         </div>
+        )}
       </div>
 
       {notice && (
@@ -435,7 +457,8 @@ function FairTeamsPanel({ matchId, confirmedCount, waitlistCount }: FairTeamsPan
         )}
         {canGenerate && waitlistCount > 0 && (
           <p className="text-[12px] mb-3" style={{ color: '#A08060' }}>
-            Uses the {confirmedCount} confirmed players. The {waitlistCount} on the waitlist are left out.
+            Uses the {confirmedCount} confirmed players.{' '}
+            {waitlistCount === 1 ? 'The 1 player on the waitlist is' : `The ${waitlistCount} on the waitlist are`} left out.
           </p>
         )}
         <button
@@ -535,6 +558,7 @@ export default function MatchDetailPage() {
   const { id }    = useParams<{ id: string }>();
   const matchId   = Number(id);
   const navigate  = useNavigate();
+  const { isOrganizer } = useAuth();
 
   const [match,    setMatch]    = useState<Match | null>(null);
   const [stats,    setStats]    = useState<MatchPlayerStats[]>([]);
@@ -791,13 +815,14 @@ export default function MatchDetailPage() {
               onSignupsChange={setSignups}
               onPlayersChange={setPlayers}
               onMatchChange={setMatch}
+              isOrganizer={isOrganizer}
             />
-            <FairTeamsPanel
+            {isOrganizer && <FairTeamsPanel
               key={confirmedSignups.map((s) => s.player.id).join(',')}
               matchId={matchId}
               confirmedCount={confirmedSignups.length}
               waitlistCount={waitlistCount}
-            />
+            />}
           </div>
         )}
 
@@ -825,7 +850,7 @@ export default function MatchDetailPage() {
                 ))
             )}
 
-            {canScan && (
+            {canScan && isOrganizer && (
               <ScorecardScanner
                 match={match}
                 players={players}
@@ -840,6 +865,7 @@ export default function MatchDetailPage() {
         )}
 
         {/* ── Delete ───────────────────────────────────── */}
+        {isOrganizer && (
         <div className="mt-10 pt-6" style={{ borderTop: '1px solid #E8DFD0' }}>
           <button
             onClick={handleDelete}
@@ -852,6 +878,7 @@ export default function MatchDetailPage() {
             {deleting ? 'Deleting…' : 'Delete match'}
           </button>
         </div>
+        )}
 
       </main>
     </>

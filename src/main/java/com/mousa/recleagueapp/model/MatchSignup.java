@@ -1,5 +1,6 @@
 package com.mousa.recleagueapp.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -32,6 +33,11 @@ public class MatchSignup {
     @Column(name = "promoted_at")
     private LocalDateTime promotedAt;
 
+    /** SHA-256 of the token that lets the player withdraw this signup themselves. */
+    @JsonIgnore
+    @Column(name = "cancel_token_hash", length = 64)
+    private String cancelTokenHash;
+
     public MatchSignup() {}
 
     public Long getId() { return id; }
@@ -51,4 +57,7 @@ public class MatchSignup {
 
     public LocalDateTime getPromotedAt() { return promotedAt; }
     public void setPromotedAt(LocalDateTime promotedAt) { this.promotedAt = promotedAt; }
+
+    public String getCancelTokenHash() { return cancelTokenHash; }
+    public void setCancelTokenHash(String cancelTokenHash) { this.cancelTokenHash = cancelTokenHash; }
 }
