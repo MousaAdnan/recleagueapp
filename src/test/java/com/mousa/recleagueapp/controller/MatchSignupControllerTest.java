@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.containsString;
+import static com.mousa.recleagueapp.support.Auth.organizer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,7 +85,7 @@ class MatchSignupControllerTest {
     void withdrawingReturnsWhoWasPromoted() throws Exception {
         for (Player player : p) signUp(player);
 
-        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), p.get(1).getId()))
+        mvc.perform(delete("/matches/{m}/signups/{p}", match.getId(), p.get(1).getId()).with(organizer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.removed.player.name").value("P2"))
                 .andExpect(jsonPath("$.promoted", hasSize(1)))
@@ -96,7 +97,7 @@ class MatchSignupControllerTest {
     void fairTeamsUseOnlyConfirmedPlayers() throws Exception {
         for (Player player : p) signUp(player); // P3 waitlisted
 
-        mvc.perform(post("/matches/{id}/fair-teams", match.getId()))
+        mvc.perform(post("/matches/{id}/fair-teams", match.getId()).with(organizer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.teamA", hasSize(1)))
                 .andExpect(jsonPath("$.teamB", hasSize(1)))
@@ -107,7 +108,7 @@ class MatchSignupControllerTest {
     @Test
     void fairTeamsNeedTwoConfirmedPlayers() throws Exception {
         signUp(p.get(0));
-        mvc.perform(post("/matches/{id}/fair-teams", match.getId()))
+        mvc.perform(post("/matches/{id}/fair-teams", match.getId()).with(organizer()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
     }
@@ -116,24 +117,24 @@ class MatchSignupControllerTest {
     void patchingCapacityPromotesAndValidates() throws Exception {
         for (Player player : p) signUp(player);
 
-        mvc.perform(patch("/matches/{id}", match.getId())
+        mvc.perform(patch("/matches/{id}", match.getId()).with(organizer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"capacity\": 3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capacity").value(3));
         mvc.perform(get("/matches/{id}/signups", match.getId()))
                 .andExpect(jsonPath("$[2].status").value("CONFIRMED"));
 
-        mvc.perform(patch("/matches/{id}", match.getId())
+        mvc.perform(patch("/matches/{id}", match.getId()).with(organizer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"capacity\": 1}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(patch("/matches/{id}", match.getId())
+        mvc.perform(patch("/matches/{id}", match.getId()).with(organizer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"capacity\": 500}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void patchWithoutCapacityLeavesItAlone() throws Exception {
-        mvc.perform(patch("/matches/{id}", match.getId())
+        mvc.perform(patch("/matches/{id}", match.getId()).with(organizer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"result\": \"Dads won\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capacity").value(2))

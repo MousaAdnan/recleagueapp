@@ -5,9 +5,13 @@ import MatchDetailPage from './pages/MatchDetailPage';
 import StatsPage from './pages/StatsPage';
 import PlayerPage from './pages/PlayerPage';
 import AdminPage from './pages/AdminPage';
+import LoginPage from './pages/LoginPage';
+import AuthProvider from './auth/AuthProvider';
+import RequireOrganizer from './auth/RequireOrganizer';
 
 export default function App() {
   return (
+    <AuthProvider>
     <BrowserRouter>
       <Header />
       <Routes>
@@ -15,8 +19,10 @@ export default function App() {
         <Route path="/match/:id"  element={<MatchDetailPage />} />
         <Route path="/stats"      element={<StatsPage />} />
         <Route path="/player/:id" element={<PlayerPage />} />
-        <Route path="/admin"      element={<AdminPage />} />
+        <Route path="/admin"      element={<RequireOrganizer><AdminPage /></RequireOrganizer>} />
+        <Route path="/login"      element={<LoginPage />} />
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
