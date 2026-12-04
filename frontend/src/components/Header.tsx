@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
 
 function StumpsLogo() {
   return (
@@ -16,6 +17,7 @@ function StumpsLogo() {
 
 export default function Header() {
   const { pathname } = useLocation();
+  const { session, isOrganizer, logout } = useAuth();
 
   function navClass(active: boolean) {
     return [
@@ -90,21 +92,36 @@ export default function Header() {
             )}
           </Link>
 
+          {isOrganizer ? (
+            <>
           <Link
-            to="/admin"
-            className={[
-              'relative overflow-hidden group/matchbtn text-[11px] font-bold tracking-[0.16em] uppercase px-4 py-[7px] border transition-all duration-200',
-              pathname === '/admin'
-                ? 'border-[#C9A84C] text-[#0C2A17] bg-[#C9A84C]'
-                : 'border-[#C9A84C]/40 text-[#C9A84C] hover:border-[#C9A84C]',
-            ].join(' ')}
-          >
-            <span className="pointer-events-none absolute right-0 top-0 h-full w-[45%] translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to right, transparent, rgba(201,168,76,0.45))' }} />
-            <span className="pointer-events-none absolute left-0 top-0 h-full w-[45%] -translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to left, transparent, rgba(201,168,76,0.45))' }} />
-            <span className="pointer-events-none absolute left-0 top-0 w-full h-[65%] -translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to top, transparent, rgba(201,168,76,0.45))' }} />
-            <span className="pointer-events-none absolute left-0 bottom-0 w-full h-[65%] translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to bottom, transparent, rgba(201,168,76,0.45))' }} />
-            <span className="relative">+ Match</span>
-          </Link>
+              to="/admin"
+              className={[
+                'relative overflow-hidden group/matchbtn text-[11px] font-bold tracking-[0.16em] uppercase px-4 py-[7px] border transition-all duration-200',
+                pathname === '/admin'
+                  ? 'border-[#C9A84C] text-[#0C2A17] bg-[#C9A84C]'
+                  : 'border-[#C9A84C]/40 text-[#C9A84C] hover:border-[#C9A84C]',
+              ].join(' ')}
+            >
+              <span className="pointer-events-none absolute right-0 top-0 h-full w-[45%] translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to right, transparent, rgba(201,168,76,0.45))' }} />
+              <span className="pointer-events-none absolute left-0 top-0 h-full w-[45%] -translate-x-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-x-0" style={{ background: 'linear-gradient(to left, transparent, rgba(201,168,76,0.45))' }} />
+              <span className="pointer-events-none absolute left-0 top-0 w-full h-[65%] -translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to top, transparent, rgba(201,168,76,0.45))' }} />
+              <span className="pointer-events-none absolute left-0 bottom-0 w-full h-[65%] translate-y-full transition-transform duration-500 ease-out group-hover/matchbtn:translate-y-0" style={{ background: 'linear-gradient(to bottom, transparent, rgba(201,168,76,0.45))' }} />
+              <span className="relative">+ Match</span>
+            </Link>
+              <button
+                onClick={logout}
+                className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#5A8C70] hover:text-white transition-colors"
+                title={session ? `Logged in as ${session.username}` : undefined}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className={navClass(pathname === '/login')}>
+              Organiser
+            </Link>
+          )}
 
         </nav>
       </div>

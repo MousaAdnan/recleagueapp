@@ -1,6 +1,21 @@
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, ParsedScorecard, Player, WithdrawalResult } from './types';
 
+import { authHeader, forgetSignupToken, getSignupToken, loadSession, saveSession, saveSignupToken } from './auth/session';
+
 const BASE = '';
+
+/**
+ * fetch with the organizer's token attached when logged in. A 401 on an authenticated
+ * request means the token expired or was revoked, so the session is dropped.
+ */
+async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = { ...authHeader(), ...(init.headers as Record<string, string> | undefined) };
+  const res = await fetch(`${BASE}${path}`, { ...init, headers });
+  if (res.status === 401 && headers.Authorization && loadSession()) {
+    saveSession(null);
+  }
+  return res;
+}
 
 /** The API sends `{ "message": "..." }` on errors; fall back to `fallback` if it didn't. */
 async function errorFrom(res: Response, fallback: string): Promise<Error> {
@@ -9,19 +24,19 @@ async function errorFrom(res: Response, fallback: string): Promise<Error> {
 }
 
 export async function fetchPlayers(): Promise<Player[]> {
-  const res = await fetch(`${BASE}/players`);
+  const res = await apiFetch(`/players`);
   if (!res.ok) throw new Error('Failed to fetch players');
   return res.json();
 }
 
 export async function fetchMatches(): Promise<Match[]> {
-  const res = await fetch(`${BASE}/matches`);
+  const res = await apiFetch(`/matches`);
   if (!res.ok) throw new Error('Failed to fetch matches');
   return res.json();
 }
 
 export async function fetchAllStats(): Promise<MatchPlayerStats[]> {
-  const res = await fetch(`${BASE}/match_player_stats`);
+  const res = await apiFetch(`/match_player_stats`);
   if (!res.ok) throw new Error('Failed to fetch stats');
   return res.json();
 }
@@ -34,7 +49,7 @@ export async function createMatch(data: {
   teamB: string | null;
   capacity?: number;
 }): Promise<Match> {
-  const res = await fetch(`${BASE}/matches`, {
+  const res = await apiFetch(`/matches`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -50,7 +65,7 @@ export async function updateMatch(id: number, data: Partial<{
   momId: number;
   capacity: number;
 }>): Promise<Match> {
-  const res = await fetch(`${BASE}/matches/${id}`, {
+  const res = await apiFetch(`/matches/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -69,62 +84,67 @@ export async function createStats(data: {
   oversBowled: number | null;
   contributions: number | null;
 }): Promise<MatchPlayerStats> {
-  const res = await fetch(`${BASE}/match_player_stats`, {
+  const res = await apiFetch(`/match_player_stats`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to save stats');
+  if (!res.ok) throw await errorFrom(res, 'Failed to save stats');
   return res.json();
 }
 
 export async function createPlayer(name: string): Promise<Player> {
-  const res = await fetch(`${BASE}/players`, {
+  const res = await apiFetch(`/players`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
   });
-  if (!res.ok) throw new Error('Failed to create player');
+  if (!res.ok) throw await errorFrom(res, 'Failed to create player');
   return res.json();
 }
 
 export async function deleteMatch(id: number): Promise<void> {
-  const res = await fetch(`${BASE}/matches/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Failed to delete match');
+  const res = await apiFetch(`/matches/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw await errorFrom(res, 'Failed to delete match');
 }
 
 // ── Signups ────────────────────────────────────────────────────────────────
 
 export async function fetchSignups(matchId: number): Promise<MatchSignup[]> {
-  const res = await fetch(`${BASE}/matches/${matchId}/signups`);
+  const res = await apiFetch(`/matches/${matchId}/signups`);
   if (!res.ok) throw new Error('Failed to fetch signups');
   return res.json();
 }
 
 /** Signs a player up. Returns WAITLISTED (with a position) once the match is full. */
 export async function addSignup(matchId: number, playerId: number): Promise<MatchSignup> {
-  const res = await fetch(`${BASE}/matches/${matchId}/signups`, {
+  const res = await apiFetch(`/matches/${matchId}/signups`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ playerId }),
   });
   if (!res.ok) throw await errorFrom(res, 'Failed to sign up');
-  return res.json();
+  const signup: MatchSignup & { cancelToken?: string } = await res.json();
+  if (signup.cancelToken) saveSignupToken(matchId, playerId, signup.cancelToken);
+  return signup;
 }
 
 /** Removes a signup. `promoted` lists anyone moved up from the waitlist as a result. */
 export async function removeSignup(matchId: number, playerId: number): Promise<WithdrawalResult> {
-  const res = await fetch(`${BASE}/matches/${matchId}/signups/${playerId}`, {
+  const token = getSignupToken(matchId, playerId);
+  const res = await apiFetch(`/matches/${matchId}/signups/${playerId}`, {
     method: 'DELETE',
+    headers: token ? { 'X-Signup-Token': token } : {},
   });
   if (!res.ok) throw await errorFrom(res, 'Failed to remove signup');
+  forgetSignupToken(matchId, playerId);
   return res.json();
 }
 
 // ── Fair Teams ─────────────────────────────────────────────────────────────
 
 export async function generateFairTeams(playerIds: number[]): Promise<FairTeamResult> {
-  const res = await fetch(`${BASE}/fair-teams/generate`, {
+  const res = await apiFetch(`/fair-teams/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ playerIds }),
@@ -135,7 +155,7 @@ export async function generateFairTeams(playerIds: number[]): Promise<FairTeamRe
 
 /** Balanced teams from the match's confirmed players (the waitlist is left out). */
 export async function generateMatchTeams(matchId: number): Promise<FairTeamResult> {
-  const res = await fetch(`${BASE}/matches/${matchId}/fair-teams`, { method: 'POST' });
+  const res = await apiFetch(`/matches/${matchId}/fair-teams`, { method: 'POST' });
   if (!res.ok) throw await errorFrom(res, 'Failed to generate teams');
   return res.json();
 }
@@ -144,7 +164,7 @@ export async function generateMatchTeams(matchId: number): Promise<FairTeamResul
 
 export async function fetchScorecardAvailable(): Promise<boolean> {
   try {
-    const res = await fetch(`${BASE}/scorecards/status`);
+    const res = await apiFetch(`/scorecards/status`);
     if (!res.ok) return false;
     const body = await res.json();
     return Boolean(body.available);
@@ -156,7 +176,7 @@ export async function fetchScorecardAvailable(): Promise<boolean> {
 export async function parseScorecard(image: File): Promise<ParsedScorecard> {
   const form = new FormData();
   form.append('image', image);
-  const res = await fetch(`${BASE}/scorecards/parse`, { method: 'POST', body: form });
+  const res = await apiFetch(`/scorecards/parse`, { method: 'POST', body: form });
   if (!res.ok) {
     // Spring puts our message in `message`; fall back to something readable.
     const detail = await res.json().catch(() => null);
@@ -179,11 +199,48 @@ export async function createStatsBulk(data: {
     contributions: number | null;
   }>;
 }): Promise<MatchPlayerStats[]> {
-  const res = await fetch(`${BASE}/match_player_stats/bulk`, {
+  const res = await apiFetch(`/match_player_stats/bulk`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to save the scorecard');
+  if (!res.ok) throw await errorFrom(res, 'Failed to save the scorecard');
   return res.json();
+}
+
+// ── Organizer auth ─────────────────────────────────────────────────────────
+
+export interface LoginResponse {
+  token: string;
+  expiresAt: string;
+  username: string;
+  role: 'ORGANIZER';
+}
+
+export async function login(username: string, password: string): Promise<LoginResponse> {
+  const res = await apiFetch('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Login failed');
+  return res.json();
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const res = await apiFetch('/auth/password', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not change password');
+}
+
+export async function createOrganizer(username: string, password: string): Promise<void> {
+  const res = await apiFetch('/auth/organizers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not add organiser');
 }
