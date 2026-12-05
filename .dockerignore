@@ -1,0 +1,19 @@
+# Keep secrets and local-only files out of the build context (and so out of images).
+src/main/resources/application.properties
+.env
+.env.*
+!.env.example
+
+.git
+.github
+.idea
+.vscode
+*.iml
+target
+frontend
+deploy
+*.JPG
+*.jpg
+*.png
+RESUME_GAPS.md
+src/references
