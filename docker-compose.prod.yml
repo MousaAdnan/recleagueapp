@@ -1,0 +1,48 @@
+# Production overrides for a single server (e.g. one EC2 instance):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Adds Caddy in front of nginx for automatic HTTPS (Let's Encrypt) on $DOMAIN, stops
+# publishing nginx directly, and caps log size so a long-running box doesn't fill its disk.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    logging: *logging
+
+  backend:
+    logging: *logging
+    # Leaves room for Postgres and nginx on a 1GB instance. The JVM sizes its heap
+    # from this (MaxRAMPercentage=75 in the image).
+    mem_limit: 640m
+
+  web:
+    ports: !reset []
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env to the site's hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
