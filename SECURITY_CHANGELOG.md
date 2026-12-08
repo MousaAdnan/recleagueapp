@@ -92,3 +92,8 @@ A running log of changes made purely for security reasons.
 ### Dependency and secret scanning
 - **Files:** `.github/workflows/security.yml`, `frontend/package.json`
 - **Change:** CodeQL (security-extended, Java and TypeScript), gitleaks secret scanning on full history, and `npm audit --audit-level=high` on PRs and weekly. The first audit flagged react-router 7.13 (GHSA-wrjc-x8rr-h8h6 open redirect, plus others). Upgraded to 7.18.4.
+
+### Image decompression bombs
+- **File:** `service/ImageScaler.java`
+- **Change:** Scorecard uploads have their pixel dimensions read from the header before decoding. Anything over 60 MP is refused.
+- **Risk mitigated:** A tiny file that declares huge dimensions making the server allocate gigabytes and fall over.
