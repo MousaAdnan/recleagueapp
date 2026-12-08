@@ -10,6 +10,7 @@ import com.mousa.recleagueapp.model.Player;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
 import com.mousa.recleagueapp.repository.MatchRepository;
 import com.mousa.recleagueapp.repository.PlayerRepository;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -42,7 +43,10 @@ public class MatchPlayerStatsController {
     }
 
     @PostMapping("/match_player_stats")
-    public ResponseEntity<MatchPlayerStats> createStats(@RequestBody MatchPlayerStatsRequest req) {
+    public ResponseEntity<MatchPlayerStats> createStats(@Valid @RequestBody MatchPlayerStatsRequest req) {
+        if (req.getPlayerId() == null || req.getMatchId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
         Optional<Player> player = playerRepository.findById(req.getPlayerId());
         Optional<Match> match = matchRepository.findById(req.getMatchId());
 
@@ -72,7 +76,7 @@ public class MatchPlayerStatsController {
      */
     @PostMapping("/match_player_stats/bulk")
     @Transactional
-    public ResponseEntity<List<MatchPlayerStats>> createBulk(@RequestBody BulkStatsRequest req) {
+    public ResponseEntity<List<MatchPlayerStats>> createBulk(@Valid @RequestBody BulkStatsRequest req) {
         if (req.getMatchId() == null || req.getRows() == null || req.getRows().isEmpty()) {
             return ResponseEntity.badRequest().build();
         }

@@ -17,7 +17,7 @@ function StumpsLogo() {
 
 export default function Header() {
   const { pathname } = useLocation();
-  const { session, isOrganizer, logout } = useAuth();
+  const { email, isOrganizer, logout } = useAuth();
 
   function navClass(active: boolean) {
     return [
@@ -112,7 +112,7 @@ export default function Header() {
               <button
                 onClick={logout}
                 className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#5A8C70] hover:text-white transition-colors"
-                title={session ? `Logged in as ${session.username}` : undefined}
+                title={email ? `Logged in as ${email}` : undefined}
               >
                 Log out
               </button>

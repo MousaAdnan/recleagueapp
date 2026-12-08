@@ -1,82 +1,42 @@
-// Organizer login session and players' signup cancel tokens, kept in localStorage.
-// Storage can be unavailable (private mode, blocked site data), so every access is guarded
-// and the app still works — you just stay logged out.
+// Players' signup cancel tokens, kept in localStorage. Signing up returns a token that
+// lets this browser withdraw that signup later. Storage can be unavailable (private mode,
+// blocked site data), so every access is guarded; withdrawing then needs an organiser.
 
-export interface Session {
-  token: string;
-  username: string;
-  expiresAt: string; // ISO instant
-}
-
-const SESSION_KEY = 'dvl.session';
 const SIGNUP_TOKENS_KEY = 'dvl.signupTokens';
 
-type Listener = (session: Session | null) => void;
-const listeners = new Set<Listener>();
-
-function read<T>(key: string): T | null {
+function readAll(): Record<string, string> {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    const raw = localStorage.getItem(SIGNUP_TOKENS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-function write(key: string, value: unknown) {
+function writeAll(all: Record<string, string>) {
   try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(SIGNUP_TOKENS_KEY, JSON.stringify(all));
   } catch {
-    /* storage unavailable: nothing to persist to */
+    /* storage unavailable */
   }
 }
-
-export function loadSession(): Session | null {
-  const s = read<Session>(SESSION_KEY);
-  if (!s?.token || !s.expiresAt) return null;
-  if (new Date(s.expiresAt).getTime() <= Date.now()) {
-    write(SESSION_KEY, null);
-    return null;
-  }
-  return s;
-}
-
-export function saveSession(session: Session | null) {
-  write(SESSION_KEY, session);
-  listeners.forEach((l) => l(session));
-}
-
-export function onSessionChange(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function authHeader(): Record<string, string> {
-  const s = loadSession();
-  return s ? { Authorization: `Bearer ${s.token}` } : {};
-}
-
-// ── Signup cancel tokens ─────────────────────────────────────────────────────
-// Signing up returns a token that lets this browser withdraw that signup later.
 
 function tokenKey(matchId: number, playerId: number) {
   return `${matchId}:${playerId}`;
 }
 
 export function saveSignupToken(matchId: number, playerId: number, token: string) {
-  const all = read<Record<string, string>>(SIGNUP_TOKENS_KEY) ?? {};
+  const all = readAll();
   all[tokenKey(matchId, playerId)] = token;
-  write(SIGNUP_TOKENS_KEY, all);
+  writeAll(all);
 }
 
 export function getSignupToken(matchId: number, playerId: number): string | null {
-  return read<Record<string, string>>(SIGNUP_TOKENS_KEY)?.[tokenKey(matchId, playerId)] ?? null;
+  return readAll()[tokenKey(matchId, playerId)] ?? null;
 }
 
 export function forgetSignupToken(matchId: number, playerId: number) {
-  const all = read<Record<string, string>>(SIGNUP_TOKENS_KEY);
-  if (!all) return;
+  const all = readAll();
   delete all[tokenKey(matchId, playerId)];
-  write(SIGNUP_TOKENS_KEY, all);
+  writeAll(all);
 }
