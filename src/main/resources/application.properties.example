@@ -18,12 +18,12 @@ google.vision.api-key=${GOOGLE_VISION_API_KEY:}
 spring.servlet.multipart.max-file-size=15MB
 spring.servlet.multipart.max-request-size=16MB
 
-# Organizer login. JWT_SECRET signs login tokens (min 32 bytes: openssl rand -base64 48);
-# unset locally means a random key per run. ADMIN_USERNAME/ADMIN_PASSWORD create the
-# first organizer on startup if it doesn't exist yet.
-app.jwt.secret=${JWT_SECRET:}
-app.bootstrap.organizer.username=${ADMIN_USERNAME:}
-app.bootstrap.organizer.password=${ADMIN_PASSWORD:}
+# Organizer login is Supabase Auth. SUPABASE_URL is the project URL
+# (https://<ref>.supabase.co); tokens are checked against its published signing keys.
+# Only set SUPABASE_JWT_SECRET if the project still uses the legacy shared HS256 secret.
+# Unset locally means organizer login is off; public pages and signups still work.
+app.supabase.url=${SUPABASE_URL:}
+app.supabase.jwt-secret=${SUPABASE_JWT_SECRET:}
 
 # Health and info for uptime monitoring and container healthchecks. Only these two are
 # exposed; health shows component details (database, disk) to organisers only.

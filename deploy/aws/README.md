@@ -13,6 +13,7 @@ new AWS account's first year.
 ```
 Internet ──443──▶ Caddy (TLS) ──▶ nginx (React build + /api paths) ──▶ Spring Boot ──▶ Postgres
                   └───────────────────────── one EC2 instance, docker compose ──────────────────┘
+Organizer login: browser ⇄ Supabase Auth; the API verifies Supabase tokens via its JWKS.
 ```
 
 ## What's here
@@ -56,9 +57,8 @@ Fill in `.env`:
 
 ```bash
 POSTGRES_PASSWORD=$(openssl rand -base64 24)
-JWT_SECRET=$(openssl rand -base64 48)
-ADMIN_USERNAME=<you>
-ADMIN_PASSWORD=<10+ characters>
+SUPABASE_URL=https://<project-ref>.supabase.co   # organizer login (Supabase Auth)
+SUPABASE_ANON_KEY=<anon key>                     # public; never the service_role key
 DOMAIN=league.example.com
 GOOGLE_VISION_API_KEY=        # optional, enables scorecard scanning
 ```
@@ -71,7 +71,9 @@ chmod 600 .env
 ```
 
 The first build takes a few minutes on a micro instance. Caddy gets the certificate on
-the first HTTPS request. Log in at `https://<DOMAIN>/login` with the admin account.
+the first HTTPS request. Log in at `https://<DOMAIN>/login` with a Supabase user that has
+`app_metadata.role = "organizer"`. In Supabase, set Site URL / Redirect URLs to
+`https://<DOMAIN>`.
 
 ## 4. Backups
 
