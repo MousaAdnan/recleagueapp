@@ -31,7 +31,7 @@ public class AuditEvent {
     private Integer playerId;
 
     /** Organizer username, {@link #PLAYER}, or {@link #SYSTEM}. */
-    @Column(name = "actor", nullable = false, length = 50)
+    @Column(name = "actor", nullable = false, length = 255)
     private String actor;
 
     @Column(name = "detail", length = 200)
