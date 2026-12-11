@@ -1,16 +1,93 @@
 @import "tailwindcss";
 
 :root {
+  /* ── The Scorebook ──────────────────────────────────────────────────────
+     One theme: a club scorebook and pavilion honours board on cream paper.
+     Every colour has one job. Use these tokens (or the Tailwind names in
+     @theme below); never write a new hex value in a component. */
+
+  /* Pitch: header and hero only */
   --pitch-dark: #0C2A17;
+  --pitch-deep: #163D25;
   --pitch-mid: #1B5E3B;
+  --pitch-muted: #4A7A5E;   /* quiet text on the pitch */
+  --pitch-soft: #5A8C70;    /* nav links on the pitch */
+
+  /* Paper */
   --cream: #FDFAF4;
   --cream-2: #F5EFE0;
-  --gold: #C9A84C;
-  --orange: #FF4E00;
-  --ball-red: #C0392B;
+  --cream-3: #F0E8D8;
+
+  /* Ink: text and rules */
   --text-dark: #1a1208;
-  --text-muted: #7A6A50;
-  --border: #E8DFD0;
+  --ink-soft: #3D2810;
+  --text-muted: #7A6A50;    /* lightest colour allowed for body-size text on cream */
+  --text-ghost: #C8B090;    /* placeholders and empty-cell dashes only */
+  --border: #E8DFD0;        /* hairlines */
+
+  /* Gold: rank, honours, meta accents (large or decorative text only on cream) */
+  --gold: #C9A84C;
+  --gold-soft: #E9D9A6;
+
+  /* Orange: the one primary action per view, and waitlist/attention */
+  --orange: #FF4E00;
+  --orange-dark: #E04400;
+
+  /* Ball red: destructive actions and errors only */
+  --ball-red: #C0392B;
+  --ball-red-light: #E87070; /* ball red on the pitch */
+  --error-bg: #F8E6E2;
+  --error-rule: #E3B1A8;
+  --error-ink: #8A2318;
+
+  /* Notices: gold on cream */
+  --notice-bg: #F7EED5;
+  --notice-rule: #DCC583;
+  --notice-ink: #6B5418;
+
+  /* Success: pitch green on cream */
+  --success-bg: #E5EEE6;
+  --success-rule: #B5CDBB;
+  --success-ink: #1B5E3B;
+}
+
+/* Tailwind names for the same tokens: bg-cream, text-ink, border-rule, ... */
+@theme inline {
+  --color-pitch: var(--pitch-dark);
+  --color-pitch-deep: var(--pitch-deep);
+  --color-pitch-mid: var(--pitch-mid);
+  --color-pitch-muted: var(--pitch-muted);
+  --color-pitch-soft: var(--pitch-soft);
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-cream-3: var(--cream-3);
+  --color-ink: var(--text-dark);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--text-muted);
+  --color-ghost: var(--text-ghost);
+  --color-rule: var(--border);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-orange: var(--orange);
+  --color-ball: var(--ball-red);
+  --color-ball-light: var(--ball-red-light);
+  --color-error-bg: var(--error-bg);
+  --color-error-rule: var(--error-rule);
+  --color-error-ink: var(--error-ink);
+  --color-notice-bg: var(--notice-bg);
+  --color-notice-rule: var(--notice-rule);
+  --color-notice-ink: var(--notice-ink);
+  --color-success-bg: var(--success-bg);
+  --color-success-rule: var(--success-rule);
+  --color-success-ink: var(--success-ink);
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-scoreboard: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  /* The Scorebook has square corners. */
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
 }
 
 * {
@@ -48,8 +125,8 @@ body {
 .cricket-hero-bg {
   background:
     radial-gradient(ellipse 110% 70% at 50% 115%, rgba(27, 94, 59, 0.75) 0%, transparent 62%),
-    radial-gradient(ellipse 75% 55% at 50% 50%, #163D25 0%, #0C2A17 75%),
-    #0C2A17;
+    radial-gradient(ellipse 75% 55% at 50% 50%, var(--pitch-deep) 0%, var(--pitch-dark) 75%),
+    var(--pitch-dark);
 }
 
 /* ── Animations ─────────────────────────────────────── */
@@ -69,14 +146,14 @@ body {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #E8E0D0 25%, #F2EAE0 50%, #E8E0D0 75%);
+  background: linear-gradient(90deg, var(--border) 25%, var(--cream-2) 50%, var(--border) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
   border-radius: 0;
 }
 
 .skeleton-dark {
-  background: linear-gradient(90deg, #112B1A 25%, #163D25 50%, #112B1A 75%);
+  background: linear-gradient(90deg, var(--pitch-dark) 25%, var(--pitch-deep) 50%, var(--pitch-dark) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -169,7 +246,7 @@ body {
   font-family: 'Bebas Neue', Impact, sans-serif;
   font-size: 17px;
   letter-spacing: 0.25em;
-  color: #7A6A50;
+  color: var(--text-muted);
 }
 
 .over-dots {
@@ -225,7 +302,7 @@ select {
 }
 
 .field-input::placeholder {
-  color: #C8B090;
+  color: var(--text-ghost);
 }
 
 .field-label {
@@ -257,7 +334,7 @@ select {
   transition: background 150ms, transform 100ms;
 }
 
-.btn-primary:hover  { background: #e04400; }
+.btn-primary:hover  { background: var(--orange-dark); }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:disabled { opacity: 0.5; }
 
@@ -278,7 +355,75 @@ select {
   transition: background 150ms;
 }
 
-.btn-outline:hover { background: #F0E8D8; }
+.btn-outline:hover { background: var(--cream-3); }
+.btn-outline:disabled { opacity: 0.5; }
+
+/* Text-link action, e.g. row actions in a ledger ("Remove", "Promote"). */
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 2px;
+  background: none;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  transition: color 150ms, text-decoration-color 150ms;
+}
+.btn-text:hover { color: var(--text-dark); text-decoration-color: var(--text-dark); }
+.btn-text:disabled { opacity: 0.5; }
+
+/* Destructive: ball red, outlined until hovered. */
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  background: transparent;
+  color: var(--ball-red);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  border: 1px solid var(--ball-red);
+  transition: background 150ms, color 150ms;
+}
+.btn-danger:hover { background: var(--ball-red); color: white; }
+.btn-danger:disabled { opacity: 0.5; }
+.btn-text.btn-text--danger { color: var(--ball-red); text-decoration-color: var(--error-rule); }
+.btn-text.btn-text--danger:hover { text-decoration-color: var(--ball-red); }
+
+/* ── Keyboard focus ─────────────────────────────────── */
+/* Buttons and inputs drop the browser outline; this puts a visible one back for
+   keyboard users only. */
+.btn-primary:focus-visible,
+.btn-outline:focus-visible,
+.btn-text:focus-visible,
+.btn-danger:focus-visible,
+.field-input:focus-visible,
+a:focus-visible,
+button:focus-visible,
+[role="combobox"]:focus-visible,
+[role="option"]:focus-visible,
+[role="listbox"]:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .btn-primary, .btn-outline, .btn-danger { min-height: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .skeleton-dark { animation: none; }
