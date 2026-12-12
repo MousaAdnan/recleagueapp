@@ -96,13 +96,12 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer, 
         style={{
           width: '100%',
           padding: '7px 10px',
-          border: '1px solid #E8DFD0',
-          borderBottom: `2px solid ${open ? '#FF4E00' : '#1a1208'}`,
+          border: '1px solid var(--border)',
+          borderBottom: `2px solid ${open ? 'var(--orange)' : 'var(--text-dark)'}`,
           background: 'white',
           fontFamily: "'DM Sans', sans-serif",
           fontSize: 13,
-          color: '#1a1208',
-          outline: 'none',
+          color: 'var(--text-dark)',
         }}
       />
 
@@ -115,15 +114,15 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer, 
             width:  pos.width,
             zIndex: 9999,
             background: 'white',
-            border: '1px solid #E8DFD0',
-            borderTop: '2px solid #1a1208',
+            border: '1px solid var(--border)',
+            borderTop: '2px solid var(--text-dark)',
             boxShadow: '0 8px 28px rgba(26,18,8,0.14)',
             maxHeight: 220,
             overflowY: 'auto',
           }}
         >
           {filtered.length === 0 && !showAdd && (
-            <p style={{ padding: '10px 12px', fontSize: 12, color: '#A08060', fontFamily: "'DM Sans', sans-serif", margin: 0 }}>
+            <p style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", margin: 0 }}>
               No players found
             </p>
           )}
@@ -143,13 +142,12 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer, 
                   fontFamily: "'DM Sans', sans-serif",
                   fontSize: 13,
                   fontWeight: active ? 600 : 400,
-                  color: active ? '#FF4E00' : '#1a1208',
+                  color: active ? 'var(--orange)' : 'var(--text-dark)',
                   background: active ? 'rgba(255,78,0,0.05)' : 'white',
                   border: 'none',
-                  borderBottom: '1px solid #F5EFE0',
-                  outline: 'none',
+                  borderBottom: '1px solid var(--cream-2)',
                 }}
-                onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = '#F5EFE0'; }}
+                onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--cream-2)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = active ? 'rgba(255,78,0,0.05)' : 'white'; }}
               >
                 {q ? highlight(p.name, q) : p.name}
@@ -172,11 +170,10 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer, 
                 fontFamily: "'DM Sans', sans-serif",
                 fontSize: 13,
                 fontWeight: 600,
-                color: creating ? '#A08060' : '#1B5E3B',
+                color: creating ? 'var(--text-muted)' : 'var(--pitch-mid)',
                 background: 'rgba(27,94,59,0.06)',
                 border: 'none',
-                borderTop: filtered.length > 0 ? '1px solid #E8DFD0' : 'none',
-                outline: 'none',
+                borderTop: filtered.length > 0 ? '1px solid var(--border)' : 'none',
               }}
               onMouseEnter={(e) => { if (!creating) e.currentTarget.style.background = 'rgba(27,94,59,0.12)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(27,94,59,0.06)'; }}
@@ -187,7 +184,7 @@ export default function PlayerCombobox({ players, value, onChange, onNewPlayer, 
           )}
 
           {err && (
-            <p style={{ padding: '6px 12px', fontSize: 11, color: '#EF4444', fontFamily: "'DM Sans', sans-serif", margin: 0 }}>
+            <p style={{ padding: '6px 12px', fontSize: 11, color: 'var(--ball-red)', fontFamily: "'DM Sans', sans-serif", margin: 0 }}>
               {err}
             </p>
           )}
@@ -204,7 +201,7 @@ function highlight(name: string, q: string): React.ReactNode {
   return (
     <>
       {name.slice(0, i)}
-      <strong style={{ color: '#FF4E00' }}>{name.slice(i, i + q.length)}</strong>
+      <strong style={{ color: 'var(--orange)' }}>{name.slice(i, i + q.length)}</strong>
       {name.slice(i + q.length)}
     </>
   );

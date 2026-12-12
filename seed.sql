@@ -1,4 +1,4 @@
-gi-- RecLeague seed data — safe to run on existing data
+-- RecLeague seed data — safe to run on existing data
 -- Keeps: players 1-4 (Mousa, Adnan, Faris, Hamza), match 1, existing stat row
 
 -- Add more players (names only, IDs auto-assigned)
