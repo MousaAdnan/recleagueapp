@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { PlayerAggregate } from '../types';
 import { fetchAllStats } from '../api';
 import { aggregateStats } from '../utils';
+import { Notice } from '../components/ui';
 
 type AggKey = 'matches' | 'totalRuns' | 'totalWickets' | 'economy'
   | 'totalContributions' | 'runsPerGame' | 'wicketsPerGame' | 'contributionsPerGame';
@@ -91,19 +92,19 @@ function LeaderCard({ label, value, sub, dark = false, animate = false, numericT
     <div
       className="px-5 py-5"
       style={{
-        background: dark ? '#0C2A17' : 'white',
+        background: dark ? 'var(--pitch-dark)' : 'white',
       }}
     >
       <div className="flex items-center gap-1.5 mb-2">
         {icon === 'bat' && (
-          <span style={{ color: '#C9A84C' }}><BatIcon /></span>
+          <span style={{ color: 'var(--gold)' }}><BatIcon /></span>
         )}
         {icon === 'ball' && (
-          <span style={{ color: '#C0392B' }}><BallIcon /></span>
+          <span style={{ color: 'var(--ball-red)' }}><BallIcon /></span>
         )}
         <p
           className="font-scoreboard text-[11px] tracking-[0.25em]"
-          style={{ color: dark ? '#4A7A5E' : '#7A6A50' }}
+          style={{ color: dark ? 'var(--pitch-muted)' : 'var(--text-muted)' }}
         >
           {label}
         </p>
@@ -111,7 +112,7 @@ function LeaderCard({ label, value, sub, dark = false, animate = false, numericT
       <p
         className="font-display font-bold text-2xl leading-tight truncate"
         style={{
-          color: dark ? (icon === 'bat' ? '#C9A84C' : icon === 'ball' ? '#E87070' : 'white') : '#1a1208',
+          color: dark ? (icon === 'bat' ? 'var(--gold)' : icon === 'ball' ? 'var(--ball-red-light)' : 'white') : 'var(--text-dark)',
           animation: animate ? 'countUp 600ms cubic-bezier(0.22,1,0.36,1) both' : 'none',
         }}
       >
@@ -119,7 +120,7 @@ function LeaderCard({ label, value, sub, dark = false, animate = false, numericT
       </p>
       <p
         className="text-[11px] mt-1"
-        style={{ color: dark ? 'rgba(201,168,76,0.55)' : '#A08060' }}
+        style={{ color: dark ? 'rgba(201,168,76,0.55)' : 'var(--text-muted)' }}
       >
         {sub}
       </p>
@@ -177,19 +178,19 @@ export default function StatsPage() {
     <main className="page-enter max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-14">
 
       {/* Page header */}
-      <div className="flex items-end justify-between border-b-2 border-[#1a1208] pb-3 mb-6">
+      <div className="flex items-end justify-between border-b-2 border-[var(--text-dark)] pb-3 mb-6">
         <div>
           <p
             className="font-scoreboard text-[10px] tracking-[0.3em] mb-0.5"
-            style={{ color: '#C9A84C' }}
+            style={{ color: 'var(--gold)' }}
           >
             Dads v Lads
           </p>
-          <h1 className="font-display font-bold text-[32px] leading-tight text-[#1a1208]">
+          <h1 className="font-display font-bold text-[32px] leading-tight text-[var(--text-dark)]">
             Player Stats
           </h1>
         </div>
-        <p className="text-[11px] font-medium tracking-wide mb-1" style={{ color: '#A08060' }}>
+        <p className="text-[11px] font-medium tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>
           Aggregated across all matches
         </p>
       </div>
@@ -198,7 +199,7 @@ export default function StatsPage() {
       {!loading && aggregates.length > 0 && (
         <div
           className="grid grid-cols-2 sm:grid-cols-4 mb-6 animate-pop-in"
-          style={{ border: '1px solid #E8DFD0', borderRight: 'none' }}
+          style={{ border: '1px solid var(--border)', borderRight: 'none' }}
         >
           {[
             {
@@ -234,7 +235,7 @@ export default function StatsPage() {
           ].map((c) => (
             <div
               key={c.label}
-              style={{ borderRight: '1px solid #E8DFD0' }}
+              style={{ borderRight: '1px solid var(--border)' }}
             >
               <LeaderCard {...c} animate={ready} />
             </div>
@@ -246,7 +247,7 @@ export default function StatsPage() {
       <div className="relative mb-0">
         <svg
           className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-          style={{ color: '#A08060' }}
+          style={{ color: 'var(--text-muted)' }}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
         >
           <path strokeLinecap="round" strokeLinejoin="round"
@@ -264,7 +265,7 @@ export default function StatsPage() {
           <button
             onClick={() => setSearch('')}
             className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
-            style={{ color: '#A08060' }}
+            style={{ color: 'var(--text-muted)' }}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -275,35 +276,35 @@ export default function StatsPage() {
 
       {/* ── Loading skeleton ──────────────────────────────── */}
       {loading && (
-        <div style={{ border: '1px solid #E8DFD0' }}>
+        <div style={{ border: '1px solid var(--border)' }}>
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-5 py-3.5" style={{ borderBottom: '1px solid #F0E8D8' }}>
-              <div className="skeleton h-3 w-4 rounded-sm" />
-              <div className="skeleton h-4 flex-1 max-w-32 rounded-sm" />
-              <div className="skeleton h-3 w-8 rounded-sm" />
-              <div className="skeleton h-3 w-10 rounded-sm" />
-              <div className="skeleton h-3 w-8 rounded-sm" />
+            <div key={i} className="flex items-center gap-4 px-5 py-3.5" style={{ borderBottom: '1px solid var(--cream-3)' }}>
+              <div className="skeleton h-3 w-4" />
+              <div className="skeleton h-4 flex-1 max-w-32" />
+              <div className="skeleton h-3 w-8" />
+              <div className="skeleton h-3 w-10" />
+              <div className="skeleton h-3 w-8" />
             </div>
           ))}
         </div>
       )}
 
       {error && (
-        <div className="px-5 py-4 text-sm mt-4" style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}>
+        <Notice kind="error" className="mt-4">
           Could not load stats — make sure the backend is running on port 8080.
-        </div>
+        </Notice>
       )}
 
       {/* ── Stats table ───────────────────────────────────── */}
       {!loading && !error && (
-        <div style={{ background: 'white', border: '1px solid #E8DFD0', overflow: 'hidden' }}>
+        <div style={{ background: 'white', border: '1px solid var(--border)', overflow: 'hidden' }}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ borderBottom: '2px solid #1a1208', background: '#FDFAF4' }}>
+                <tr style={{ borderBottom: '2px solid var(--text-dark)', background: 'var(--cream)' }}>
                   <th
                     className="w-8 text-center px-4 py-3.5 font-scoreboard text-[14px] tracking-[0.18em]"
-                    style={{ color: '#A08060' }}
+                    style={{ color: 'var(--text-muted)' }}
                   >
                     #
                   </th>
@@ -311,7 +312,7 @@ export default function StatsPage() {
                     <button
                       onClick={() => handleSort('name')}
                       className="font-scoreboard text-[14px] tracking-[0.18em] transition-colors"
-                      style={{ color: sortKey === 'name' ? '#FF4E00' : '#7A6A50' }}
+                      style={{ color: sortKey === 'name' ? 'var(--orange)' : 'var(--text-muted)' }}
                     >
                       Player
                       <SortIcon active={sortKey === 'name'} dir={sortKey === 'name' ? sortDir : 'asc'} />
@@ -323,7 +324,7 @@ export default function StatsPage() {
                         onClick={() => handleSort(col.key)}
                         title={col.title}
                         className="font-scoreboard text-[14px] tracking-[0.18em] transition-colors"
-                        style={{ color: sortKey === col.key ? '#FF4E00' : '#7A6A50' }}
+                        style={{ color: sortKey === col.key ? 'var(--orange)' : 'var(--text-muted)' }}
                       >
                         {col.label}
                         <SortIcon active={sortKey === col.key} dir={sortKey === col.key ? sortDir : 'desc'} />
@@ -335,7 +336,7 @@ export default function StatsPage() {
               <tbody style={{ borderTop: 'none' }}>
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="px-5 py-12 text-center text-sm" style={{ color: '#A08060' }}>
+                    <td colSpan={10} className="px-5 py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
                       {search ? `No players match "${search}"` : 'No stats recorded yet.'}
                     </td>
                   </tr>
@@ -344,13 +345,13 @@ export default function StatsPage() {
                   <tr
                     key={agg.player.id}
                     className="transition-colors"
-                    style={{ borderBottom: '1px solid #F0E8D8' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+                    style={{ borderBottom: '1px solid var(--cream-3)' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = '')}
                   >
                     <td
                       className="px-4 py-3 text-center font-scoreboard text-base"
-                      style={{ color: i < 3 ? '#C9A84C' : '#C8B090' }}
+                      style={{ color: i < 3 ? 'var(--gold)' : 'var(--text-ghost)' }}
                     >
                       {i + 1}
                     </td>
@@ -358,9 +359,9 @@ export default function StatsPage() {
                       <Link
                         to={`/player/${agg.player.id}`}
                         className="font-semibold transition-colors"
-                        style={{ color: '#1a1208' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = '#1a1208')}
+                        style={{ color: 'var(--text-dark)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--orange)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dark)')}
                       >
                         {agg.player.name}
                       </Link>
@@ -370,14 +371,14 @@ export default function StatsPage() {
                       const isTopRuns    = col.key === 'totalRuns'    && agg.totalRuns    === topRuns    && topRuns    > 0;
                       const isTopWickets = col.key === 'totalWickets' && agg.totalWickets === topWickets && topWickets > 0;
                       const display = val == null || val === -Infinity
-                        ? <span style={{ color: '#D0C0A0' }}>—</span>
+                        ? <span style={{ color: 'var(--text-ghost)' }}>—</span>
                         : String(val);
                       return (
                         <td key={col.key} className="px-4 py-3 text-right tabular-nums">
                           <span
                             className={isTopRuns || isTopWickets ? 'font-bold font-scoreboard text-[15px]' : ''}
                             style={{
-                              color: isTopRuns ? '#C9A84C' : isTopWickets ? '#C0392B' : '#5a4030',
+                              color: isTopRuns ? 'var(--gold)' : isTopWickets ? 'var(--ball-red)' : 'var(--ink-soft)',
                             }}
                           >
                             {display}
@@ -394,14 +395,14 @@ export default function StatsPage() {
           {filtered.length > 0 && (
             <div
               className="px-5 py-2.5 flex items-center gap-3"
-              style={{ borderTop: '1px solid #F0E8D8', background: '#FDFAF4' }}
+              style={{ borderTop: '1px solid var(--cream-3)', background: 'var(--cream)' }}
             >
               <span className="flex gap-1">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <span key={i} className="block w-[4px] h-[4px] rounded-full" style={{ background: '#C9A84C', opacity: 0.35 }} />
+                  <span key={i} className="block w-[4px] h-[4px] rounded-full" style={{ background: 'var(--gold)', opacity: 0.35 }} />
                 ))}
               </span>
-              <p className="text-[10px] font-medium" style={{ color: '#A08060' }}>
+              <p className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
                 {filtered.length} player{filtered.length !== 1 ? 's' : ''}
                 {search ? ` matching "${search}"` : ''}
                 {' · '}Eco = Economy · Cont = Contributions · /G = per game

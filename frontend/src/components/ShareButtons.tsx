@@ -22,7 +22,7 @@ export default function ShareButtons({ text, label = 'Copy for WhatsApp' }: { te
         target="_blank"
         rel="noopener noreferrer"
         className="text-[11px] font-semibold underline-offset-2 hover:underline"
-        style={{ color: '#1B5E3B' }}
+        style={{ color: 'var(--pitch-mid)' }}
       >
         Open in WhatsApp
       </a>

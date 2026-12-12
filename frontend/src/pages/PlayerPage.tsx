@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { Match, MatchPlayerStats, Player } from '../types';
 import { fetchPlayers, fetchAllStats, fetchMatches } from '../api';
 import { formatDate, formatOvers, computeEconomy } from '../utils';
+import { Notice } from '../components/ui';
 
 function BatIcon() {
   return (
@@ -32,27 +33,27 @@ function StatCard({
     <div
       className="px-5 py-5"
       style={{
-        background: dark ? '#0C2A17' : 'white',
-        borderRight: '1px solid #E8DFD0',
+        background: dark ? 'var(--pitch-dark)' : 'white',
+        borderRight: '1px solid var(--border)',
       }}
     >
       <div className="flex items-center gap-1.5 mb-2">
-        {icon === 'bat'  && <span style={{ color: '#C9A84C'  }}><BatIcon  /></span>}
-        {icon === 'ball' && <span style={{ color: '#C0392B' }}><BallIcon /></span>}
+        {icon === 'bat'  && <span style={{ color: 'var(--gold)'  }}><BatIcon  /></span>}
+        {icon === 'ball' && <span style={{ color: 'var(--ball-red)' }}><BallIcon /></span>}
         <p
           className="font-scoreboard text-[11px] tracking-[0.25em]"
-          style={{ color: dark ? '#4A7A5E' : '#7A6A50' }}
+          style={{ color: dark ? 'var(--pitch-muted)' : 'var(--text-muted)' }}
         >
           {label}
         </p>
       </div>
       <p
         className="font-display font-bold text-[28px] leading-none"
-        style={{ color: dark ? (icon === 'bat' ? '#C9A84C' : icon === 'ball' ? '#E87070' : 'white') : '#1a1208' }}
+        style={{ color: dark ? (icon === 'bat' ? 'var(--gold)' : icon === 'ball' ? 'var(--ball-red-light)' : 'white') : 'var(--text-dark)' }}
       >
         {value}
       </p>
-      <p className="text-[11px] mt-1" style={{ color: dark ? 'rgba(201,168,76,0.55)' : '#A08060' }}>
+      <p className="text-[11px] mt-1" style={{ color: dark ? 'rgba(201,168,76,0.55)' : 'var(--text-muted)' }}>
         {sub}
       </p>
     </div>
@@ -84,22 +85,22 @@ export default function PlayerPage() {
     return (
       <main className="page-enter max-w-5xl mx-auto px-4 sm:px-6 py-8">
         {/* Hero skeleton */}
-        <div className="skeleton h-3 w-24 mb-6 rounded-sm" />
-        <div className="mb-6 pb-4" style={{ borderBottom: '2px solid #1a1208' }}>
-          <div className="skeleton h-3 w-28 mb-3 rounded-sm" />
-          <div className="skeleton h-14 w-64 mb-2 rounded-sm" />
-          <div className="skeleton h-3.5 w-40 rounded-sm" />
+        <div className="skeleton h-3 w-24 mb-6" />
+        <div className="mb-6 pb-4" style={{ borderBottom: '2px solid var(--text-dark)' }}>
+          <div className="skeleton h-3 w-28 mb-3" />
+          <div className="skeleton h-14 w-64 mb-2" />
+          <div className="skeleton h-3.5 w-40" />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 mb-6" style={{ border: '1px solid #E8DFD0' }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 mb-6" style={{ border: '1px solid var(--border)' }}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="px-5 py-5" style={{ borderRight: '1px solid #E8DFD0' }}>
-              <div className="skeleton h-2.5 w-16 mb-3 rounded-sm" />
-              <div className="skeleton h-8 w-20 mb-2 rounded-sm" />
-              <div className="skeleton h-2.5 w-24 rounded-sm" />
+            <div key={i} className="px-5 py-5" style={{ borderRight: '1px solid var(--border)' }}>
+              <div className="skeleton h-2.5 w-16 mb-3" />
+              <div className="skeleton h-8 w-20 mb-2" />
+              <div className="skeleton h-2.5 w-24" />
             </div>
           ))}
         </div>
-        <div className="skeleton h-52 rounded-sm" />
+        <div className="skeleton h-52" />
       </main>
     );
   }
@@ -107,9 +108,9 @@ export default function PlayerPage() {
   if (error || !player) {
     return (
       <main className="page-enter max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <div className="px-5 py-4 text-sm" style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}>
+        <Notice kind="error">
           {error ?? 'Player not found.'}
-        </div>
+        </Notice>
       </main>
     );
   }
@@ -136,9 +137,9 @@ export default function PlayerPage() {
       <Link
         to="/stats"
         className="inline-flex items-center gap-1.5 font-scoreboard text-[11px] tracking-[0.2em] uppercase mb-6 transition-colors"
-        style={{ color: '#A08060' }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = '#A08060')}
+        style={{ color: 'var(--text-muted)' }}
+        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--orange)')}
+        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
       >
         ← Player Stats
       </Link>
@@ -147,7 +148,7 @@ export default function PlayerPage() {
       <div
         className="relative overflow-hidden mb-6"
         style={{
-          background: '#0C2A17',
+          background: 'var(--pitch-dark)',
           borderBottom: '2px solid rgba(201,168,76,0.4)',
         }}
       >
@@ -162,7 +163,7 @@ export default function PlayerPage() {
         <div className="relative z-10 px-6 sm:px-10 py-8">
           <p
             className="font-scoreboard text-[11px] tracking-[0.3em] mb-2"
-            style={{ color: '#4A7A5E' }}
+            style={{ color: 'var(--pitch-muted)' }}
           >
             Player Profile
           </p>
@@ -179,7 +180,7 @@ export default function PlayerPage() {
                 style={{
                   background: 'rgba(201,168,76,0.15)',
                   border: '1px solid rgba(201,168,76,0.35)',
-                  color: '#C9A84C',
+                  color: 'var(--gold)',
                 }}
               >
                 ★ {momCount} Man of the Match{momCount !== 1 ? 's' : ''}
@@ -192,7 +193,7 @@ export default function PlayerPage() {
       {/* ── Career stat strip ─────────────────────────── */}
       <div
         className="grid grid-cols-2 sm:grid-cols-4 mb-8 animate-pop-in"
-        style={{ border: '1px solid #E8DFD0', borderRight: 'none' }}
+        style={{ border: '1px solid var(--border)', borderRight: 'none' }}
       >
         <StatCard label="Matches"  value={String(totalMatches)}                    sub="played"                  dark={false}  />
         <StatCard label="Runs"     value={String(totalRuns)}                        sub={`best ${bestRuns}`}      dark          icon="bat" />
@@ -206,28 +207,28 @@ export default function PlayerPage() {
           <span className="section-label-text">Match History</span>
           <span className="flex gap-[3px]">
             {Array.from({ length: 6 }).map((_, i) => (
-              <span key={i} className="block w-[5px] h-[5px] rounded-full" style={{ background: '#C9A84C', opacity: 0.4 }} />
+              <span key={i} className="block w-[5px] h-[5px] rounded-full" style={{ background: 'var(--gold)', opacity: 0.4 }} />
             ))}
           </span>
         </div>
 
         {history.length === 0 && (
-          <p className="py-12 text-center text-sm" style={{ color: '#A08060' }}>
+          <p className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
             No match stats recorded.
           </p>
         )}
 
         {history.length > 0 && (
-          <div style={{ background: 'white', border: '1px solid #E8DFD0', borderTop: 'none', overflow: 'hidden' }}>
+          <div style={{ background: 'white', border: '1px solid var(--border)', borderTop: 'none', overflow: 'hidden' }}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #F0E8D8', background: '#FDFAF4' }}>
+                  <tr style={{ borderBottom: '1px solid var(--cream-3)', background: 'var(--cream)' }}>
                     {['Date', 'Match', 'Team', 'Runs', 'Wkts', 'RC', 'Overs'].map((h) => (
                       <th
                         key={h}
                         className={`px-4 py-2.5 font-scoreboard text-[11px] tracking-[0.2em] ${h !== 'Date' && h !== 'Match' && h !== 'Team' ? 'text-right' : 'text-left'}`}
-                        style={{ color: '#A08060' }}
+                        style={{ color: 'var(--text-muted)' }}
                       >
                         {h}
                       </th>
@@ -240,20 +241,20 @@ export default function PlayerPage() {
                     return (
                       <tr
                         key={s.id}
-                        style={{ borderBottom: '1px solid #F0E8D8' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = '#FDFAF4')}
+                        style={{ borderBottom: '1px solid var(--cream-3)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = '')}
                       >
-                        <td className="px-4 py-3 tabular-nums whitespace-nowrap font-scoreboard text-[14px]" style={{ color: '#A08060' }}>
+                        <td className="px-4 py-3 tabular-nums whitespace-nowrap font-scoreboard text-[14px]" style={{ color: 'var(--text-muted)' }}>
                           {formatDate(s.match.startTime)}
                         </td>
                         <td className="px-4 py-3">
                           <Link
                             to={`/match/${s.match.id}`}
                             className="font-semibold transition-colors"
-                            style={{ color: '#1a1208' }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = '#FF4E00')}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = '#1a1208')}
+                            style={{ color: 'var(--text-dark)' }}
+                            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--orange)')}
+                            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dark)')}
                           >
                             {s.match.teamA && s.match.teamA !== 'TBA'
                               ? `${s.match.teamA} v ${s.match.teamB}`
@@ -262,23 +263,23 @@ export default function PlayerPage() {
                           {isMom && (
                             <span
                               className="ml-2 text-[10px] font-bold tracking-wide"
-                              style={{ color: '#C9A84C' }}
+                              style={{ color: 'var(--gold)' }}
                             >
                               ★ MOM
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs" style={{ color: '#5a4030' }}>{s.teamName ?? '—'}</td>
-                        <td className="px-4 py-3 text-right tabular-nums font-semibold" style={{ color: '#1a1208' }}>
-                          {s.runs ?? <span style={{ color: '#D0C0A0' }}>—</span>}
+                        <td className="px-4 py-3 text-xs" style={{ color: 'var(--ink-soft)' }}>{s.teamName ?? '—'}</td>
+                        <td className="px-4 py-3 text-right tabular-nums font-semibold" style={{ color: 'var(--text-dark)' }}>
+                          {s.runs ?? <span style={{ color: 'var(--text-ghost)' }}>—</span>}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
-                          {s.wickets ?? <span style={{ color: '#D0C0A0' }}>—</span>}
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
+                          {s.wickets ?? <span style={{ color: 'var(--text-ghost)' }}>—</span>}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
-                          {s.runsConceded ?? <span style={{ color: '#D0C0A0' }}>—</span>}
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
+                          {s.runsConceded ?? <span style={{ color: 'var(--text-ghost)' }}>—</span>}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: '#3d2810' }}>
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
                           {formatOvers(s.oversBowled)}
                         </td>
                       </tr>
