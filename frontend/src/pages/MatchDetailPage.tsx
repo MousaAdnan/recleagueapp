@@ -7,8 +7,9 @@ import { useAuth } from '../auth/useAuth';
 import ShareButtons from '../components/ShareButtons';
 import { signupMessage, teamsMessage } from '../share';
 import { getSignupToken } from '../auth/session';
-import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player } from '../types';
-import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch } from '../api';
+import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player, TeamSheet } from '../types';
+import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch, fetchTeams, publishTeams } from '../api';
+import TeamSheets from '../components/TeamSheets';
 import { formatTime, formatOvers, getWinner, isUpcoming } from '../utils';
 import { Notice, SectionHeader } from '../components/ui';
 
@@ -374,6 +375,8 @@ interface FairTeamsPanelProps {
   matchId: number;
   confirmedCount: number;
   waitlistCount: number;
+  hasPublished: boolean;
+  onPublished: (sheet: TeamSheet) => void;
 }
 
 function balanceLabel(a: number, b: number): { text: string; color: string } {
@@ -386,9 +389,11 @@ function balanceLabel(a: number, b: number): { text: string; color: string } {
 }
 
 /** Remounted (via `key`) whenever the confirmed list changes, so stale teams never show. */
-function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairTeamsPanelProps) {
+function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount, hasPublished, onPublished }: FairTeamsPanelProps) {
   const [result,     setResult]     = useState<FairTeamResult | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [published,  setPublished]  = useState(false);
   const [error,      setError]      = useState<string | null>(null);
 
   const canGenerate = confirmedCount >= 2;
@@ -404,6 +409,21 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
       setError(e instanceof Error ? e.message : 'Failed to generate teams');
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (!result || publishing) return;
+    setPublishing(true);
+    setError(null);
+    try {
+      const sheet = await publishTeams(matchId, result.teamA.map((p) => p.id), result.teamB.map((p) => p.id));
+      setPublished(true);
+      onPublished(sheet);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to publish teams');
+    } finally {
+      setPublishing(false);
     }
   }
 
@@ -441,14 +461,24 @@ function FairTeamsPanel({ match, matchId, confirmedCount, waitlistCount }: FairT
             {waitlistCount === 1 ? 'The 1 player on the waitlist is' : `The ${waitlistCount} on the waitlist are`} left out.
           </p>
         )}
-        <button
-          onClick={handleGenerate}
-          disabled={!canGenerate || generating}
-          className="btn-primary"
-          style={{ opacity: !canGenerate ? 0.4 : 1 }}
-        >
-          {generating ? 'Generating…' : result ? '↺ Regenerate' : 'Generate Fair Teams'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {result && !published && (
+            <button onClick={handlePublish} disabled={publishing} className="btn-primary">
+              {publishing ? 'Publishing…' : hasPublished ? 'Replace published teams' : 'Publish teams'}
+            </button>
+          )}
+          <button
+            onClick={handleGenerate}
+            disabled={!canGenerate || generating}
+            className={result ? 'btn-outline' : 'btn-primary'}
+            style={{ opacity: !canGenerate ? 0.4 : 1 }}
+          >
+            {generating ? 'Generating…' : result ? '↺ Regenerate' : 'Generate Fair Teams'}
+          </button>
+          {published && (
+            <span className="font-scoreboard text-[13px] tracking-[0.2em] text-success-ink">Published · everyone can see them</span>
+          )}
+        </div>
         {error && (
           <p className="mt-3 text-sm" style={{ color: 'var(--ball-red)' }}>{error}</p>
         )}
@@ -553,6 +583,7 @@ export default function MatchDetailPage() {
   const [error,    setError]    = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [canScan,  setCanScan]  = useState(false);
+  const [sheet,    setSheet]    = useState<TeamSheet>({ teamA: [], teamB: [] });
 
   async function handleDelete() {
     if (!window.confirm('Delete this match? This cannot be undone.')) return;
@@ -576,8 +607,10 @@ export default function MatchDetailPage() {
       fetchAllStats(),
       fetchPlayers(),
       fetchSignups(matchId).catch(() => [] as MatchSignup[]),
+      fetchTeams(matchId).catch((): TeamSheet => ({ teamA: [], teamB: [] })),
     ])
-      .then(([matches, allStats, allPlayers, matchSignups]) => {
+      .then(([matches, allStats, allPlayers, matchSignups, teamSheet]) => {
+        setSheet(teamSheet);
         const m = matches.find((m) => m.id === matchId) ?? null;
         setMatch(m);
         setStats(allStats.filter((s) => s.match.id === matchId));
@@ -587,6 +620,16 @@ export default function MatchDetailPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [matchId]);
+
+  /** A withdrawal also takes the player off the published sheet server-side; mirror that. */
+  function handleSignupsChange(next: MatchSignup[]) {
+    setSignups(next);
+    const confirmed = new Set(next.filter((s) => s.status === 'CONFIRMED').map((s) => s.player.id));
+    setSheet((cur) => ({
+      teamA: cur.teamA.filter((p) => confirmed.has(p.id)),
+      teamB: cur.teamB.filter((p) => confirmed.has(p.id)),
+    }));
+  }
 
   const mom        = match?.momId ? players.find((p) => p.id === match.momId) : null;
   const teamAStats = stats.filter((s) => s.teamName === match?.teamA);
@@ -630,6 +673,7 @@ export default function MatchDetailPage() {
   const waitlistCount    = signups.length - confirmedSignups.length;
   const matchUpcoming = isUpcoming(match);
   const winner        = getWinner(match);
+  const hasSheet      = sheet.teamA.length + sheet.teamB.length > 0;
 
   return (
     <>
@@ -797,17 +841,27 @@ export default function MatchDetailPage() {
               match={match}
               signups={signups}
               players={players}
-              onSignupsChange={setSignups}
+              onSignupsChange={handleSignupsChange}
               onPlayersChange={setPlayers}
               onMatchChange={setMatch}
               isOrganizer={isOrganizer}
             />
+            {hasSheet && (
+              <TeamSheets
+                match={match}
+                sheet={sheet}
+                isOrganizer={isOrganizer}
+                onCleared={() => setSheet({ teamA: [], teamB: [] })}
+              />
+            )}
             {isOrganizer && <FairTeamsPanel
               key={confirmedSignups.map((s) => s.player.id).join(',')}
               match={match}
               matchId={matchId}
               confirmedCount={confirmedSignups.length}
               waitlistCount={waitlistCount}
+              hasPublished={hasSheet}
+              onPublished={setSheet}
             />}
           </div>
         )}
