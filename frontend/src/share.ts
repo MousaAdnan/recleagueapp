@@ -1,4 +1,4 @@
-import type { FairTeamResult, Match, MatchSignup } from './types';
+import type { Match, MatchSignup } from './types';
 
 // Plain-text summaries for pasting into the league's WhatsApp group. WhatsApp renders
 // *bold*, so headings use it.
@@ -30,7 +30,7 @@ export function signupMessage(match: Match, signups: MatchSignup[], link: string
   return lines.join('\n');
 }
 
-export function teamsMessage(match: Match, teams: FairTeamResult): string {
+export function teamsMessage(match: Match, teams: { teamA: { name: string }[]; teamB: { name: string }[] }): string {
   const block = (name: string, players: { name: string }[]) =>
     [`*${name}*`, ...players.map((p, i) => `${i + 1}. ${p.name}`)];
   return [

@@ -9,6 +9,8 @@ public enum AuditEventType {
     SIGNUP_PROMOTED,
     CAPACITY_CHANGED,
     TEAMS_GENERATED,
+    /** An organiser published (or replaced) the team sheet for a match. */
+    TEAMS_PUBLISHED,
     SCORECARD_SCANNED,
     STATS_SAVED
 }
