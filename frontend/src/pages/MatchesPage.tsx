@@ -12,7 +12,7 @@ function OverDots({ count = 6 }: { count?: number }) {
         <span
           key={i}
           className="block w-[5px] h-[5px] rounded-full"
-          style={{ background: '#C9A84C', opacity: 0.4 }}
+          style={{ background: 'var(--gold)', opacity: 0.4 }}
         />
       ))}
     </span>
@@ -53,11 +53,11 @@ export default function MatchesPage() {
         {error && (
           <div
             className="mx-4 sm:mx-6 mt-6 px-5 py-4 text-sm"
-            style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B' }}
+            style={{ border: '1px solid var(--error-rule)', background: 'var(--error-bg)', color: 'var(--error-ink)' }}
           >
             Could not load matches — make sure the backend is running on port 8080.
             <br />
-            <span style={{ color: '#EF4444', opacity: 0.7 }}>{error}</span>
+            <span style={{ color: 'var(--ball-red)', opacity: 0.7 }}>{error}</span>
           </div>
         )}
 
@@ -74,13 +74,13 @@ export default function MatchesPage() {
         {loading && (
           <div
             className="relative overflow-hidden"
-            style={{ minHeight: 220, background: '#0C2A17', borderBottom: '2px solid rgba(201,168,76,0.4)' }}
+            style={{ minHeight: 220, background: 'var(--pitch-dark)', borderBottom: '2px solid rgba(201,168,76,0.4)' }}
           >
             <div className="px-10 py-12">
-              <div className="skeleton-dark h-2.5 w-28 mb-6 rounded-sm" />
-              <div className="skeleton-dark h-12 w-64 mb-3 rounded-sm" />
-              <div className="skeleton-dark h-12 w-48 mb-6 rounded-sm" />
-              <div className="skeleton-dark h-4 w-72 rounded-sm" />
+              <div className="skeleton-dark h-2.5 w-28 mb-6" />
+              <div className="skeleton-dark h-12 w-64 mb-3" />
+              <div className="skeleton-dark h-12 w-48 mb-6" />
+              <div className="skeleton-dark h-4 w-72" />
             </div>
           </div>
         )}
@@ -89,7 +89,7 @@ export default function MatchesPage() {
         {!loading && upcoming.length === 0 && !error && (
           <div
             className="relative overflow-hidden flex items-center justify-center"
-            style={{ minHeight: 140, background: '#0C2A17', borderBottom: '2px solid rgba(201,168,76,0.3)' }}
+            style={{ minHeight: 140, background: 'var(--pitch-dark)', borderBottom: '2px solid rgba(201,168,76,0.3)' }}
           >
             <div className="text-center py-10">
               <p
@@ -120,18 +120,18 @@ export default function MatchesPage() {
                 <div
                   key={i}
                   className="flex items-center gap-4 py-[15px]"
-                  style={{ borderBottom: '1px solid #E8DFD0' }}
+                  style={{ borderBottom: '1px solid var(--border)' }}
                 >
-                  <div className="skeleton h-3.5 w-28 rounded-sm" />
-                  <div className="skeleton h-4 flex-1 max-w-52 rounded-sm" />
-                  <div className="skeleton h-4 w-6 rounded-sm" />
+                  <div className="skeleton h-3.5 w-28" />
+                  <div className="skeleton h-4 flex-1 max-w-52" />
+                  <div className="skeleton h-4 w-6" />
                 </div>
               ))}
             </div>
           )}
 
           {!loading && past.length === 0 && !error && (
-            <p className="py-12 text-center text-sm" style={{ color: '#A08060' }}>
+            <p className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
               No past matches yet.
             </p>
           )}
