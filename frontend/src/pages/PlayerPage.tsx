@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Match, MatchPlayerStats, Player } from '../types';
 import { fetchPlayers, fetchAllStats, fetchMatches } from '../api';
-import { formatDate, formatOvers, computeEconomy } from '../utils';
+import { aggregateStats, formatDate, formatOvers, computeEconomy } from '../utils';
 import { Notice } from '../components/ui';
 
 function BatIcon() {
@@ -25,13 +25,13 @@ function BallIcon() {
 }
 
 function StatCard({
-  label, value, sub, dark = false, icon,
+  label, value, sub, dark = false, icon, className = '',
 }: {
-  label: string; value: string; sub: string; dark?: boolean; icon?: 'bat' | 'ball';
+  label: string; value: string; sub: string; dark?: boolean; icon?: 'bat' | 'ball'; className?: string;
 }) {
   return (
     <div
-      className="px-5 py-5"
+      className={`px-5 py-5 ${className}`}
       style={{
         background: dark ? 'var(--pitch-dark)' : 'white',
         borderRight: '1px solid var(--border)',
@@ -128,6 +128,10 @@ export default function PlayerPage() {
     (a, b) => new Date(b.match.startTime).getTime() - new Date(a.match.startTime).getTime(),
   );
 
+  const record   = aggregateStats(stats)[0];
+  const wins     = record?.wins ?? 0;
+  const winPct   = record?.winPct ?? null;
+
   const momCount = matches.filter((m) => m.momId === playerId).length;
 
   return (
@@ -192,13 +196,19 @@ export default function PlayerPage() {
 
       {/* ── Career stat strip ─────────────────────────── */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-4 mb-8 animate-pop-in"
+        className="grid grid-cols-2 sm:grid-cols-5 mb-8 animate-pop-in"
         style={{ border: '1px solid var(--border)', borderRight: 'none' }}
       >
         <StatCard label="Matches"  value={String(totalMatches)}                    sub="played"                  dark={false}  />
         <StatCard label="Runs"     value={String(totalRuns)}                        sub={`best ${bestRuns}`}      dark          icon="bat" />
         <StatCard label="Wickets"  value={String(totalWickets)}                    sub={`best ${bestWickets}`}   dark          icon="ball" />
         <StatCard label="Economy"  value={economy != null ? String(economy) : '—'} sub="runs per over"           dark={false}  />
+        <StatCard
+          label="Wins"
+          value={String(wins)}
+          sub={winPct != null ? `${winPct}% of decided` : 'no results yet'}
+          className="col-span-2 sm:col-span-1 border-t border-rule sm:border-t-0"
+        />
       </div>
 
       {/* ── Match history ─────────────────────────────── */}

@@ -30,6 +30,28 @@ export function computeEconomy(runsConceded: number, oversBowled: number): numbe
   return Math.round((runsConceded / oversBowled) * 10) / 10;
 }
 
+const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
+
+/**
+ * The winning team's name, read from the result text ("Lads won by 12 runs"), or null
+ * for no result, a tie, or text that names neither team. The longer team name is tried
+ * first so "Lads FC" is not mistaken for "Lads".
+ */
+export function getWinner(match: Match): string | null {
+  const result = norm(match.result);
+  if (!result) return null;
+  const teams = [match.teamA, match.teamB]
+    .filter((t): t is string => !!t && !!t.trim())
+    .sort((a, b) => b.trim().length - a.trim().length);
+  return teams.find((t) => result.startsWith(norm(t))) ?? null;
+}
+
+/** True when this stat row's player was on the winning side. */
+export function isWin(stat: MatchPlayerStats): boolean {
+  const winner = getWinner(stat.match);
+  return winner != null && norm(winner) === norm(stat.teamName);
+}
+
 export function aggregateStats(allStats: MatchPlayerStats[]): PlayerAggregate[] {
   const map = new Map<number, PlayerAggregate>();
 
@@ -46,6 +68,8 @@ export function aggregateStats(allStats: MatchPlayerStats[]): PlayerAggregate[] 
         totalContributions: 0,
         economy: null,
         wins: 0,
+        decided: 0,
+        winPct: null,
         runsPerGame: 0,
         wicketsPerGame: 0,
         contributionsPerGame: 0,
@@ -58,6 +82,13 @@ export function aggregateStats(allStats: MatchPlayerStats[]): PlayerAggregate[] 
     agg.totalRunsConceded += s.runsConceded ?? 0;
     agg.totalOversBowled += s.oversBowled ?? 0;
     agg.totalContributions += s.contributions ?? 0;
+    // Only count matches with a winner where we know which side the player was on.
+    const team = norm(s.teamName);
+    const onASide = team !== '' && (team === norm(s.match.teamA) || team === norm(s.match.teamB));
+    if (onASide && getWinner(s.match) != null) {
+      agg.decided += 1;
+      if (isWin(s)) agg.wins += 1;
+    }
   }
 
   for (const agg of map.values()) {
@@ -66,6 +97,7 @@ export function aggregateStats(allStats: MatchPlayerStats[]): PlayerAggregate[] 
     agg.runsPerGame         = Math.round((agg.totalRuns         / m) * 10) / 10;
     agg.wicketsPerGame      = Math.round((agg.totalWickets      / m) * 10) / 10;
     agg.contributionsPerGame = Math.round((agg.totalContributions / m) * 10) / 10;
+    agg.winPct = agg.decided > 0 ? Math.round((agg.wins / agg.decided) * 100) : null;
   }
 
   return Array.from(map.values());
