@@ -11,6 +11,7 @@ import com.mousa.recleagueapp.model.Player;
 import com.mousa.recleagueapp.model.SignupStatus;
 import com.mousa.recleagueapp.repository.MatchRepository;
 import com.mousa.recleagueapp.repository.MatchSignupRepository;
+import com.mousa.recleagueapp.repository.MatchTeamAssignmentRepository;
 import com.mousa.recleagueapp.repository.PlayerRepository;
 import com.mousa.recleagueapp.security.SignupTokens;
 import org.springframework.stereotype.Service;
@@ -38,17 +39,20 @@ public class MatchSignupService {
     private final MatchSignupRepository signupRepo;
     private final MatchRepository matchRepo;
     private final PlayerRepository playerRepo;
+    private final MatchTeamAssignmentRepository teamRepo;
     private final AuditService audit;
     private final Clock clock;
 
     public MatchSignupService(MatchSignupRepository signupRepo,
                               MatchRepository matchRepo,
                               PlayerRepository playerRepo,
+                              MatchTeamAssignmentRepository teamRepo,
                               AuditService audit,
                               Clock clock) {
         this.signupRepo = signupRepo;
         this.matchRepo = matchRepo;
         this.playerRepo = playerRepo;
+        this.teamRepo = teamRepo;
         this.audit = audit;
         this.clock = clock;
     }
@@ -131,6 +135,8 @@ public class MatchSignupService {
         SignupView removed = SignupView.of(signup, null);
         signupRepo.delete(signup);
         signupRepo.flush();
+        // A player who drops out comes off the published team sheet too.
+        teamRepo.deleteByMatchIdAndPlayerId(matchId, playerId);
         audit.record(AuditEventType.SIGNUP_WITHDRAWN, matchId, playerId,
                 organizer ? AuditService.currentActor() : AuditEvent.PLAYER, signup.getStatus().name());
 
