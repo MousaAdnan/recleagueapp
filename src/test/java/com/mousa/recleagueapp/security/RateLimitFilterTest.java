@@ -23,7 +23,7 @@ class RateLimitFilterTest {
     }
 
     final MutableClock clock = new MutableClock();
-    final RateLimitFilter filter = new RateLimitFilter(true, 5, 2, 1, clock, new ObjectMapper());
+    final RateLimitFilter filter = new RateLimitFilter(true, 5, 2, 1, 2, clock, new ObjectMapper());
 
     @Test
     void capsAllRequestsPerAddressThenResetsAfterTheWindow() throws Exception {
@@ -51,6 +51,16 @@ class RateLimitFilterTest {
         assertThat(call("POST", "/scorecards/parse", "1.1.1.1")).isEqualTo(429);
         clock.now = clock.now.plus(Duration.ofHours(1));
         assertThat(call("POST", "/scorecards/parse", "1.1.1.1")).isEqualTo(200);
+    }
+
+    @Test
+    void limitsLeagueJoinsToSlowInviteCodeGuessing() throws Exception {
+        assertThat(call("POST", "/league/join", "4.4.4.4")).isEqualTo(200);
+        assertThat(call("POST", "/league/join", "4.4.4.4")).isEqualTo(200);
+        assertThat(call("POST", "/league/join", "4.4.4.4")).isEqualTo(429);
+        assertThat(call("GET", "/league", "4.4.4.4")).isEqualTo(200);
+        clock.now = clock.now.plus(Duration.ofMinutes(10));
+        assertThat(call("POST", "/league/join", "4.4.4.4")).isEqualTo(200);
     }
 
     @Test
