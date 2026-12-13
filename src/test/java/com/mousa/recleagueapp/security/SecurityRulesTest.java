@@ -142,6 +142,38 @@ class SecurityRulesTest {
     }
 
     @Test
+    void leagueRulesForAnonymousMembersAndOrganizers() throws Exception {
+        var member = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.subject("member-sub"))
+                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_MEMBER"));
+
+        // Public
+        mvc.perform(get("/league")).andExpect(status().isOk());
+        // Signed in (any account)
+        mvc.perform(post("/league/join").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/league/join").with(member).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        // Organisers only
+        for (var req : java.util.List.of(
+                get("/league/members"),
+                get("/league/invite"),
+                post("/league/invite/rotate"),
+                patch("/league/members/1").contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"),
+                delete("/league/members/1"))) {
+            mvc.perform(req).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/league/members").with(member)).andExpect(status().isForbidden());
+        mvc.perform(get("/league/invite").with(member)).andExpect(status().isForbidden());
+        mvc.perform(post("/league/invite/rotate").with(member)).andExpect(status().isForbidden());
+        mvc.perform(patch("/league/members/1").with(member).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/league/members/1").with(member)).andExpect(status().isForbidden());
+        mvc.perform(get("/league/members").with(organizer())).andExpect(status().isOk());
+        mvc.perform(get("/league/invite").with(organizer())).andExpect(status().isOk());
+    }
+
+    @Test
     void outOfRangeStatsAreRejected() throws Exception {
         mvc.perform(post("/match_player_stats").with(organizer()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playerId\":" + player.getId() + ",\"matchId\":" + match.getId() + ",\"runs\":-5}"))

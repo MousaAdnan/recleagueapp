@@ -6,6 +6,7 @@ import StatsPage from './pages/StatsPage';
 import PlayerPage from './pages/PlayerPage';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
+import JoinPage from './pages/JoinPage';
 import AuthProvider from './auth/AuthProvider';
 import RequireOrganizer from './auth/RequireOrganizer';
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/player/:id" element={<PlayerPage />} />
         <Route path="/admin"      element={<RequireOrganizer><AdminPage /></RequireOrganizer>} />
         <Route path="/login"      element={<LoginPage />} />
+        <Route path="/join"       element={<JoinPage />} />
       </Routes>
     </BrowserRouter>
     </AuthProvider>
