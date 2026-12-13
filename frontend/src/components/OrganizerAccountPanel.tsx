@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-/** Change your own password. New organisers are added in the Supabase dashboard. */
+/** Change your own password (email accounts). New admins are promoted from the Members list. */
 export default function OrganizerAccountPanel() {
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -34,12 +34,11 @@ export default function OrganizerAccountPanel() {
         {ok && <p className="text-[12px] font-semibold" style={{ color: 'var(--pitch-mid)' }}>{ok}</p>}
       </form>
 
-      <div className="p-5 text-sm space-y-2" style={{ border: '1px solid var(--border)', background: 'white', color: 'var(--text-muted)' }}>
-        <p className="font-scoreboard text-[13px] tracking-[0.2em]" style={{ color: 'var(--text-dark)' }}>Adding an organiser</p>
+      <div className="p-5 text-sm space-y-2 bg-white border border-rule text-muted">
+        <p className="font-scoreboard text-[13px] tracking-[0.2em] text-ink">Adding an admin</p>
         <p>
-          Invite them under <strong>Authentication → Users</strong> in the Supabase dashboard, then set
-          their <code>app_metadata</code> to <code>{'{"role": "organizer"}'}</code>. Until that's set they can
-          log in to Supabase but can't change anything here.
+          Send them the invite link from Members. Once they have joined, choose <strong>Make admin</strong> next
+          to their name. Admins can do everything you can, including making more admins.
         </p>
       </div>
     </section>

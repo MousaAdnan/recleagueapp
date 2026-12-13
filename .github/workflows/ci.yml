@@ -50,6 +50,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Dev-only login code is not in the production bundle
+        run: |
+          if grep -rq "dev_access_token" dist; then
+            echo "dev_access_token found in dist/: the dev login must stay behind import.meta.env.DEV"
+            exit 1
+          fi
 
   docker:
     name: Docker images build
