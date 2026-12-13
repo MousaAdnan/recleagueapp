@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * - every request: a generous ceiling that only a script would hit
  * - public signups: anyone can sign up without an account, so cap spam
  * - scorecard scans: each one is a paid Cloud Vision call, so cap it even for organizers
+ * - league joins: slows down anyone guessing invite codes
  *
  * Login attempts are limited by Supabase Auth itself.
  */
@@ -47,6 +48,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                            @Value("${app.rate-limit.requests-per-minute:300}") int requestLimit,
                            @Value("${app.rate-limit.signups-per-10min:30}") int signupLimit,
                            @Value("${app.rate-limit.scans-per-hour:30}") int scanLimit,
+                           @Value("${app.rate-limit.joins-per-10min:10}") int joinLimit,
                            Clock clock,
                            ObjectMapper objectMapper) {
         this.enabled = enabled;
@@ -55,7 +57,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.rules = List.of(
                 new Rule("all", null, "/**", requestLimit, Duration.ofMinutes(1)),
                 new Rule("signup", "POST", "/matches/*/signups", signupLimit, Duration.ofMinutes(10)),
-                new Rule("scan", "POST", "/scorecards/parse", scanLimit, Duration.ofHours(1)));
+                new Rule("scan", "POST", "/scorecards/parse", scanLimit, Duration.ofHours(1)),
+                new Rule("join", "POST", "/league/join", joinLimit, Duration.ofMinutes(10)));
     }
 
     @Override

@@ -12,6 +12,7 @@ export default defineConfig({
       '/fair-teams': 'http://localhost:8080',
       '/scorecards': 'http://localhost:8080',
       '/auth': 'http://localhost:8080',
+      '/league': 'http://localhost:8080',
       '/actuator': 'http://localhost:8080',
       // Exact API path only; /admin itself is a client-side route.
       '^/admin/metrics': 'http://localhost:8080',

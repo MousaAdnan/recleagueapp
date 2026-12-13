@@ -12,5 +12,9 @@ public enum AuditEventType {
     /** An organiser published (or replaced) the team sheet for a match. */
     TEAMS_PUBLISHED,
     SCORECARD_SCANNED,
-    STATS_SAVED
+    STATS_SAVED,
+    MEMBER_JOINED,
+    MEMBER_ROLE_CHANGED,
+    MEMBER_REMOVED,
+    INVITE_ROTATED
 }
