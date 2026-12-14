@@ -56,6 +56,9 @@ public class SecurityConfig {
                         "/players/**", "/matches/**", "/match_player_stats/**", "/scorecards/status").permitAll()
                 .requestMatchers(HttpMethod.POST, "/matches/*/signups").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/matches/*/signups/*").permitAll()
+                // Member vs guest, and who may delete what, is decided in MatchPostService.
+                .requestMatchers(HttpMethod.POST, "/matches/*/comments", "/matches/*/moments").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/matches/*/comments/*", "/matches/*/moments/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
                 .requestMatchers(HttpMethod.GET, "/league").permitAll()
                 .requestMatchers(HttpMethod.POST, "/league/join").authenticated()
