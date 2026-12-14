@@ -23,7 +23,7 @@ class RateLimitFilterTest {
     }
 
     final MutableClock clock = new MutableClock();
-    final RateLimitFilter filter = new RateLimitFilter(true, 5, 2, 1, 2, clock, new ObjectMapper());
+    final RateLimitFilter filter = new RateLimitFilter(true, 5, 2, 1, 2, 3, clock, new ObjectMapper());
 
     @Test
     void capsAllRequestsPerAddressThenResetsAfterTheWindow() throws Exception {
@@ -61,6 +61,15 @@ class RateLimitFilterTest {
         assertThat(call("GET", "/league", "4.4.4.4")).isEqualTo(200);
         clock.now = clock.now.plus(Duration.ofMinutes(10));
         assertThat(call("POST", "/league/join", "4.4.4.4")).isEqualTo(200);
+    }
+
+    @Test
+    void commentsAndMomentsShareOnePostingBudget() throws Exception {
+        assertThat(call("POST", "/matches/1/comments", "5.5.5.5")).isEqualTo(200);
+        assertThat(call("POST", "/matches/2/moments", "5.5.5.5")).isEqualTo(200);
+        assertThat(call("POST", "/matches/1/comments", "5.5.5.5")).isEqualTo(200);
+        assertThat(call("POST", "/matches/1/moments", "5.5.5.5")).isEqualTo(429);
+        assertThat(call("GET", "/matches/1/comments", "5.5.5.5")).isEqualTo(200);
     }
 
     @Test
