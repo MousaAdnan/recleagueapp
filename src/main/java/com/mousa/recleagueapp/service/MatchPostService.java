@@ -51,7 +51,7 @@ public class MatchPostService {
 
     public MatchPostService(MatchPostRepository posts, MatchRepository matches, PlayerRepository players,
                             LeagueService league, AuditService audit, Clock clock,
-                            @Value("${app.guests.enabled:true}") boolean guestsEnabled) {
+                            @Value("${app.guests.enabled:${GUESTS_ENABLED:true}}") boolean guestsEnabled) {
         this.posts = posts;
         this.matches = matches;
         this.players = players;
