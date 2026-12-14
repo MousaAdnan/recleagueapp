@@ -56,6 +56,19 @@ export interface FairTeamResult {
   teamBScore: number;
 }
 
+export type PostKind = 'comments' | 'moments';
+
+/** A comment or memorable moment. `mine` is the server's view (members); guests also keep tokens locally. */
+export interface Post {
+  id: number;
+  authorName: string;
+  guest: boolean;
+  body: string;
+  player: Player | null;
+  createdAt: string;
+  mine: boolean;
+}
+
 // Aggregated across all matches for the leaderboard
 export interface PlayerAggregate {
   player: Player;

@@ -10,6 +10,8 @@ import { getSignupToken } from '../auth/session';
 import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player, TeamSheet } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch, fetchTeams, publishTeams } from '../api';
 import TeamSheets from '../components/TeamSheets';
+import MomentsBoard from '../components/MomentsBoard';
+import CommentsLedger from '../components/CommentsLedger';
 import { formatTime, formatOvers, getWinner, isUpcoming } from '../utils';
 import { Notice, SectionHeader } from '../components/ui';
 
@@ -903,6 +905,12 @@ export default function MatchDetailPage() {
             )}
           </div>
         )}
+
+        {/* ── Moments and comments ───────────────────── */}
+        <div className="space-y-5 mt-5">
+          {!matchUpcoming && <MomentsBoard matchId={matchId} players={players} />}
+          <CommentsLedger matchId={matchId} />
+        </div>
 
         {/* ── Delete ───────────────────────────────────── */}
         {isOrganizer && (

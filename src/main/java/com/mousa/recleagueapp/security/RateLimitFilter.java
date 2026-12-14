@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * - public signups: anyone can sign up without an account, so cap spam
  * - scorecard scans: each one is a paid Cloud Vision call, so cap it even for organizers
  * - league joins: slows down anyone guessing invite codes
+ * - comments and moments: open to guests, so cap spam (one budget shared by both)
  *
  * Login attempts are limited by Supabase Auth itself.
  */
@@ -49,6 +50,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                            @Value("${app.rate-limit.signups-per-10min:30}") int signupLimit,
                            @Value("${app.rate-limit.scans-per-hour:30}") int scanLimit,
                            @Value("${app.rate-limit.joins-per-10min:10}") int joinLimit,
+                           @Value("${app.rate-limit.posts-per-10min:10}") int postLimit,
                            Clock clock,
                            ObjectMapper objectMapper) {
         this.enabled = enabled;
@@ -58,7 +60,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 new Rule("all", null, "/**", requestLimit, Duration.ofMinutes(1)),
                 new Rule("signup", "POST", "/matches/*/signups", signupLimit, Duration.ofMinutes(10)),
                 new Rule("scan", "POST", "/scorecards/parse", scanLimit, Duration.ofHours(1)),
-                new Rule("join", "POST", "/league/join", joinLimit, Duration.ofMinutes(10)));
+                new Rule("join", "POST", "/league/join", joinLimit, Duration.ofMinutes(10)),
+                // Same name, so comments and moments share one bucket.
+                new Rule("post", "POST", "/matches/*/comments", postLimit, Duration.ofMinutes(10)),
+                new Rule("post", "POST", "/matches/*/moments", postLimit, Duration.ofMinutes(10)));
     }
 
     @Override

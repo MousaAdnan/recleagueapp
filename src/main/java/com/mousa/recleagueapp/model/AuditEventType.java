@@ -16,5 +16,7 @@ public enum AuditEventType {
     MEMBER_JOINED,
     MEMBER_ROLE_CHANGED,
     MEMBER_REMOVED,
-    INVITE_ROTATED
+    INVITE_ROTATED,
+    /** An organiser removed someone else's comment or moment. */
+    POST_DELETED
 }
