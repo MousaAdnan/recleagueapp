@@ -355,3 +355,44 @@ export async function deletePost(matchId: number, kind: PostKind, postId: number
 export function canRemoveAsGuest(kind: PostKind, postId: number): boolean {
   return getPostToken(kind, postId) != null;
 }
+
+// ── Roster and stat corrections (organisers) ───────────────────────────────
+
+export async function renamePlayer(id: number, name: string): Promise<Player> {
+  const res = await apiFetch(`/players/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not rename the player');
+  return res.json();
+}
+
+export async function deletePlayer(id: number): Promise<void> {
+  const res = await apiFetch(`/players/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw await errorFrom(res, 'Could not delete the player');
+}
+
+export interface StatValues {
+  teamName: string | null;
+  runs: number | null;
+  runsConceded: number | null;
+  wickets: number | null;
+  oversBowled: number | null;
+  contributions: number | null;
+}
+
+export async function updateStatRow(id: number, values: StatValues): Promise<MatchPlayerStats> {
+  const res = await apiFetch(`/match_player_stats/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not save the correction');
+  return res.json();
+}
+
+export async function deleteStatRow(id: number): Promise<void> {
+  const res = await apiFetch(`/match_player_stats/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw await errorFrom(res, 'Could not remove the row');
+}
