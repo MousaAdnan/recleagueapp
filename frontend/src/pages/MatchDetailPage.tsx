@@ -7,11 +7,13 @@ import { useAuth } from '../auth/useAuth';
 import ShareButtons from '../components/ShareButtons';
 import { signupMessage, teamsMessage } from '../share';
 import { getSignupToken } from '../auth/session';
-import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player, TeamSheet } from '../types';
+import type { FairTeamResult, Match, MatchPlayerStats, MatchSignup, Player, Post, TeamSheet } from '../types';
 import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, removeSignup, generateMatchTeams, deleteMatch, fetchScorecardAvailable, updateMatch, fetchTeams, publishTeams } from '../api';
 import TeamSheets from '../components/TeamSheets';
 import MomentsBoard from '../components/MomentsBoard';
 import CommentsLedger from '../components/CommentsLedger';
+import MatchReport from '../components/MatchReport';
+import { buildMatchReport } from '../report';
 import { formatTime, formatOvers, getWinner, isUpcoming } from '../utils';
 import { Notice, SectionHeader } from '../components/ui';
 
@@ -586,6 +588,7 @@ export default function MatchDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [canScan,  setCanScan]  = useState(false);
   const [sheet,    setSheet]    = useState<TeamSheet>({ teamA: [], teamB: [] });
+  const [moments,  setMoments]  = useState<Post[]>([]);
 
   async function handleDelete() {
     if (!window.confirm('Delete this match? This cannot be undone.')) return;
@@ -906,9 +909,12 @@ export default function MatchDetailPage() {
           </div>
         )}
 
-        {/* ── Moments and comments ───────────────────── */}
+        {/* ── Report, moments and comments ─────────────── */}
         <div className="space-y-5 mt-5">
-          {!matchUpcoming && <MomentsBoard matchId={matchId} players={players} />}
+          {!matchUpcoming && stats.length > 0 && (
+            <MatchReport report={buildMatchReport(match, stats, players, moments)} />
+          )}
+          {!matchUpcoming && <MomentsBoard matchId={matchId} players={players} onChange={setMoments} />}
           <CommentsLedger matchId={matchId} />
         </div>
 
