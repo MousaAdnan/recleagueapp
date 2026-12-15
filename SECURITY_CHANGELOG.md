@@ -110,3 +110,35 @@ A running log of changes made purely for security reasons.
 ### Usage metrics reachable in production
 - **Files:** `frontend/nginx.conf`, `frontend/vite.config.ts`
 - **Change:** `/admin/metrics` was not in nginx's API list, so in production the organizer Usage panel got the SPA's HTML instead of JSON. Added an exact-match proxy block (the `/admin` page itself stays a client-side route) and the matching dev-server proxy. The endpoint still requires an organizer token.
+
+### Accounts, league membership and roles
+- **Files:** `security/LeagueAuthenticationConverter.java`, `security/SupabaseJwt.java`, `service/LeagueService.java`, `controller/LeagueController.java`, `controller/AuthController.java`, `V7__league_membership.sql`
+- **Change:** Anyone can now have a Supabase account. Roles come from our own `league_members` table, looked up by the token's `sub` on each request: ADMIN gives `ROLE_ORGANIZER` + `ROLE_MEMBER`, MEMBER gives `ROLE_MEMBER`, no row gives nothing. Supabase `app_metadata.role = organizer` (settable only from the dashboard) still bootstraps the first admin and creates their row. `email` and `user_metadata` never grant a role: users can edit their own user_metadata, and with email confirmation off anyone can sign up as any address.
+- **Joining:** needs a login and the league invite code (32 hex characters from a strong random source). The comparison hashes both sides and uses `MessageDigest.isEqual`, so timing doesn't leak how much of a guess was right. Joins are limited to 10 per 10 minutes per IP. A leaked code only ever makes someone a MEMBER; only an existing admin can promote. Rotating the code invalidates old links. The code is put in the link's `#fragment`, so it never reaches server or proxy logs, and is removed from the address bar once read.
+- **Admin safety:** the last admin cannot be demoted or removed. Membership changes lock the league row so two admins demoting each other at once can't leave zero.
+- **Exposure:** `GET /league` (public) never includes the code. Member emails are returned only to organisers; Supabase user ids are never returned.
+- **Audit:** `MEMBER_JOINED`, `MEMBER_ROLE_CHANGED`, `MEMBER_REMOVED`, `INVITE_ROTATED`.
+
+### Comments and memorable moments from guests
+- **Files:** `service/MatchPostService.java`, `controller/MatchPostController.java`, `util/PlainText.java`, `V8__match_posts.sql`
+- **Change:** POST/DELETE on `/matches/*/comments` and `/matches/*/moments` are open at the HTTP layer (like signups); the service decides. Members post under their stored display name whatever name the client sends. Anyone else is a guest, allowed only when `GUESTS_ENABLED` is true, and gets a 256-bit edit token of which only the SHA-256 is stored. Deleting needs the same account, the guest's token (constant-time check), or an organiser; an organiser removing someone else's post is audited (`POST_DELETED`).
+- **Input:** text is trimmed and length-checked (comments 1000, moments 280, names 60) and refused if it contains control characters or Unicode format characters such as bidi overrides (which can make text display misleadingly). It is stored and returned as plain text; the frontend renders it as React text, never `dangerouslySetInnerHTML`, and does not turn URLs into links.
+- **Abuse limits:** posting is limited to 10 per 10 minutes per IP (comments and moments share the budget) and a match takes at most 500 posts.
+- **Exposure:** listings never include the edit-token hash or the author's user id.
+- **Known limit:** a guest can type any name, including a member's. Guest posts are always labelled "Guest" and organisers can remove them. Set `GUESTS_ENABLED=false` to allow members only.
+
+### Team sheets and roster changes
+- **Files:** `controller/MatchTeamController.java`, `service/MatchTeamService.java`, `service/PlayerService.java`, `controller/PlayerController.java`, `controller/MatchPlayerStatsController.java`
+- **Change:** publishing teams, renaming or deleting players and correcting stat rows are organiser-only through the default deny rule. Team sheets only accept confirmed signups for that match. `POST /players` no longer binds the `Player` entity; it takes a `PlayerRequest` with only a name.
+- **Audit:** `TEAMS_PUBLISHED`, `PLAYER_RENAMED`, `PLAYER_DELETED`, `STATS_EDITED`.
+
+### Security pass (2026-11-11)
+- **Match creation:** `POST /matches` bound the `Match` entity, so a missing start time or an over-long field reached the database and returned a 500. It now takes a validated `MatchCreateRequest` (and a client-sent `id` is impossible). Man of the match must be a real player on create and update.
+- **Fair teams:** `POST /fair-teams/generate` took an unbounded id list without validation; capped at 60.
+- **Write races:** unique-constraint violations return 409 with a generic message instead of a 500 naming the constraint.
+- **Login redirect:** the `next` target refuses control characters and backslashes, which browsers can turn into a different site.
+- **OAuth flow:** supabase-js now uses PKCE, so Google and email-confirmation redirects carry a one-time code instead of the access token in the URL.
+- **Dev login:** the local-only dev token code is behind `import.meta.env.DEV` and stripped from production builds; CI fails if `dev_access_token` appears in `dist/`.
+- **Tests:** `PublicExposureTest` fills the database with tokens, emails, user ids and the invite code, then reads every public endpoint anonymously and as a member and checks none of them come back. `SecurityRulesTest` covers each new endpoint for anonymous, member and organiser; `RateLimitFilterTest` covers each rate-limit rule.
+- **Checks run:** gitleaks over the full local history (69 commits, no leaks); `npm audit --audit-level=high` clean after updating vite, vitest and zod (a moderate minimatch advisory remains in lint tooling only); Maven dependency tree has nothing unexpected.
+- **CSP:** unchanged. Google login is a top-level redirect (not governed by `connect-src`) and Supabase calls are already allowed by `connect-src https://*.supabase.co`. `script-src` stays `'self'` only.
