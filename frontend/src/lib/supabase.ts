@@ -10,7 +10,15 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const supabase: SupabaseClient | null =
   url && anonKey
     ? createClient(url, anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          // PKCE: Google and email-confirmation redirects come back with a one-time code
+          // instead of the access token in the URL, so the token never lands in browser
+          // history or a Referer header.
+          flowType: 'pkce',
+        },
       })
     : null;
 
