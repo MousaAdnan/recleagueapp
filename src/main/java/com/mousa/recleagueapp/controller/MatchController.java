@@ -1,6 +1,9 @@
 package com.mousa.recleagueapp.controller;
 
+import com.mousa.recleagueapp.dto.MatchCreateRequest;
 import com.mousa.recleagueapp.dto.MatchUpdateRequest;
+import com.mousa.recleagueapp.exception.ApiException;
+import com.mousa.recleagueapp.repository.PlayerRepository;
 import com.mousa.recleagueapp.model.AuditEventType;
 import com.mousa.recleagueapp.model.Match;
 import com.mousa.recleagueapp.repository.MatchPlayerStatsRepository;
@@ -25,6 +28,7 @@ public class MatchController {
     private final MatchSignupService signupService;
     private final MatchTeamAssignmentRepository teamRepository;
     private final MatchPostRepository postRepository;
+    private final PlayerRepository playerRepository;
     private final AuditService audit;
 
     public MatchController(MatchRepository matchRepository,
@@ -33,7 +37,9 @@ public class MatchController {
                            MatchSignupService signupService,
                            MatchTeamAssignmentRepository teamRepository,
                            MatchPostRepository postRepository,
+                           PlayerRepository playerRepository,
                            AuditService audit) {
+        this.playerRepository = playerRepository;
         this.postRepository = postRepository;
         this.teamRepository = teamRepository;
         this.audit = audit;
@@ -50,9 +56,17 @@ public class MatchController {
 
     @PostMapping("/matches")
     @Transactional
-    public Match createMatch(@Valid @RequestBody Match match) {
-        match.setId(null); // prevent client-supplied ID overwriting existing records
-        if (match.getCapacity() == null) match.setCapacity(Match.DEFAULT_CAPACITY);
+    public Match createMatch(@Valid @RequestBody MatchCreateRequest req) {
+        requirePlayer(req.momId());
+        Match match = new Match();
+        match.setStartTime(req.startTime());
+        if (req.location() != null && !req.location().isBlank()) match.setLocation(req.location().strip());
+        match.setPitch(req.pitch());
+        match.setTeamA(blankToNull(req.teamA()));
+        match.setTeamB(blankToNull(req.teamB()));
+        match.setResult(blankToNull(req.result()));
+        match.setMomId(req.momId());
+        match.setCapacity(req.capacity() != null ? req.capacity() : Match.DEFAULT_CAPACITY);
         Match saved = matchRepository.save(match);
         audit.record(AuditEventType.MATCH_CREATED, saved.getId(), null, AuditService.currentActor(), null);
         return saved;
@@ -64,6 +78,7 @@ public class MatchController {
         if (!matchRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        requirePlayer(updates.momId());
         // Capacity goes through the signup service so a bigger match promotes from the waitlist.
         if (updates.capacity() != null) {
             signupService.updateCapacity(id, updates.capacity());
@@ -91,5 +106,15 @@ public class MatchController {
         statsRepository.deleteAll(statsRepository.findByMatchId(id));
         matchRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private void requirePlayer(Long momId) {
+        if (momId != null && (momId > Integer.MAX_VALUE || !playerRepository.existsById(momId.intValue()))) {
+            throw ApiException.badRequest("Man of the match must be a player on the roster");
+        }
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
     }
 }
