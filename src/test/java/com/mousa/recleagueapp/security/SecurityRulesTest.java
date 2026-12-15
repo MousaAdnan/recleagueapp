@@ -193,6 +193,28 @@ class SecurityRulesTest {
     }
 
     @Test
+    void rosterAndStatCorrectionsNeedAnOrganizer() throws Exception {
+        var member = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.subject("member-sub"))
+                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_MEMBER"));
+        for (var req : java.util.List.of(
+                patch("/players/{id}", player.getId()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Y\"}"),
+                delete("/players/{id}", player.getId()),
+                patch("/match_player_stats/1").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                delete("/match_player_stats/1"))) {
+            mvc.perform(req).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(patch("/players/{id}", player.getId()).with(member)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Y\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/players/{id}", player.getId()).with(member)).andExpect(status().isForbidden());
+        mvc.perform(delete("/match_player_stats/1").with(member)).andExpect(status().isForbidden());
+        mvc.perform(patch("/players/{id}", player.getId()).with(organizer())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Y\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void outOfRangeStatsAreRejected() throws Exception {
         mvc.perform(post("/match_player_stats").with(organizer()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playerId\":" + player.getId() + ",\"matchId\":" + match.getId() + ",\"runs\":-5}"))
