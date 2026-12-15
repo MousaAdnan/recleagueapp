@@ -12,69 +12,11 @@ import { fetchMatches, fetchAllStats, fetchPlayers, fetchSignups, addSignup, rem
 import TeamSheets from '../components/TeamSheets';
 import MomentsBoard from '../components/MomentsBoard';
 import CommentsLedger from '../components/CommentsLedger';
+import TeamStatsTable from '../components/TeamStatsTable';
 import MatchReport from '../components/MatchReport';
 import { buildMatchReport } from '../report';
-import { formatTime, formatOvers, getWinner, isUpcoming } from '../utils';
+import { formatTime, getWinner, isUpcoming } from '../utils';
 import { Notice, SectionHeader } from '../components/ui';
-
-function StatCell({ value }: { value: number | null | undefined }) {
-  if (value == null) return <span style={{ color: 'var(--text-ghost)' }}>—</span>;
-  return <span>{value}</span>;
-}
-
-function TeamStatsTable({ label, rows }: { label: string; rows: MatchPlayerStats[] }) {
-  return (
-    <section style={{ background: 'white', border: '1px solid var(--border)', overflow: 'hidden' }}>
-      <SectionHeader title={label} />
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--cream-3)' }}>
-              {['Player', 'Runs', 'Wkts', 'RC', 'Overs', 'Pts'].map((h, i) => (
-                <th
-                  key={h}
-                  className={`px-5 py-2.5 font-scoreboard text-[11px] tracking-[0.2em] ${i === 0 ? 'text-left' : 'text-right'}`}
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((s) => (
-              <tr
-                key={s.id}
-                style={{ borderBottom: '1px solid var(--cream-3)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--cream)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '')}
-              >
-                <td className="px-5 py-3 font-semibold" style={{ color: 'var(--text-dark)' }}>
-                  {s.player.name}
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
-                  <StatCell value={s.runs} />
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
-                  <StatCell value={s.wickets} />
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
-                  <StatCell value={s.runsConceded} />
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
-                  {formatOvers(s.oversBowled)}
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--ink-soft)' }}>
-                  <StatCell value={s.contributions} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
 
 // ── Signup Panel ──────────────────────────────────────────────────────────────
 
@@ -891,7 +833,14 @@ export default function MatchDetailPage() {
               ]
                 .filter((g) => g.rows.length > 0)
                 .map((group) => (
-                  <TeamStatsTable key={group.label} label={group.label} rows={group.rows} />
+                  <TeamStatsTable
+                    key={group.label}
+                    label={group.label}
+                    rows={group.rows}
+                    isOrganizer={isOrganizer}
+                    onChanged={(row) => setStats((cur) => cur.map((x) => (x.id === row.id ? row : x)))}
+                    onRemoved={(id) => setStats((cur) => cur.filter((x) => x.id !== id))}
+                  />
                 ))
             )}
 
