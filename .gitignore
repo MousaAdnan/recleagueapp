@@ -52,3 +52,5 @@ src/references/
 # Frontend build artifacts
 frontend/node_modules/
 frontend/dist/
+# Local sample scorecard photo (real player names; keep out of the public repo)
+Scorecard example.JPG
