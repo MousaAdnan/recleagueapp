@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ── Build: compile and package the Spring Boot jar ────────────────────────────
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /workspace
 
 # Dependencies first, so editing source doesn't re-download them.
@@ -14,7 +14,7 @@ RUN ./mvnw -q -B -DskipTests package \
  && java -Djarmode=tools -jar target/recleagueapp-*.jar extract --layers --launcher --destination extracted
 
 # ── Runtime: JRE only, non-root ───────────────────────────────────────────────
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 
